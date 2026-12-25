@@ -26,8 +26,22 @@ Hands is an independent integration for [BB](https://getbb.app) that drives the
 - The tool schemas in `src/upstream-schemas.generated.ts` are generated from
   Cua Driver's own `tools/list` output (MIT).
 
+The adapted skill sections and the generated schemas are
+Copyright (c) 2025 Cua AI, Inc., under the MIT permission notice printed in
+[LICENSE](LICENSE).
+
 Hands never bundles Cua Driver binaries. Users install Cua Driver separately
 from <https://cua.ai/docs/how-to-guides/driver/install>.
+
+## BB component registry and shadcn/ui
+
+`components/ui/` and `lib/utils.ts` are copied from the plugin component
+registry of [BB](https://github.com/get-bb/bb), Copyright (c) 2026 Michael Yong,
+and derive from [shadcn/ui](https://github.com/shadcn-ui/ui), Copyright (c) 2023
+shadcn. Both are released under the MIT License; its permission notice is
+printed in [LICENSE](LICENSE).
+
+## Trademarks
 
 Apple, macOS, Microsoft, Windows, and Linux are trademarks of their respective
 owners.
