@@ -179,7 +179,7 @@ describe("settings sections", () => {
     slot.lifecycle.unmount();
   });
 
-  it("keeps installer consent, progress, and output inside a reopenable dialog", async () => {
+  it("keeps installer consent, progress, and output in a reopenable dialog that opens the output on failure", async () => {
     const app = await loadPluginApp(() => import("./app"));
     const section = app.settingsSections.find((candidate) => candidate.id === "driver-machines")!;
     const installCalls: unknown[] = [];
@@ -193,6 +193,15 @@ describe("settings sections", () => {
       startedAt: "2026-01-01T00:00:01.000Z",
       finishedAt: null,
     };
+    const failedInstall = {
+      ...runningInstall,
+      running: false,
+      ok: false,
+      exitCode: 6,
+      step: "failed",
+      tail: ["Could not resolve host"],
+    };
+    let install: typeof runningInstall | typeof failedInstall = runningInstall;
     const slot = renderSlot(
       section,
       {},
@@ -203,7 +212,7 @@ describe("settings sections", () => {
               ? {
                   ...baseState,
                   hosts: baseState.hosts.map((host) =>
-                    host.id === "host_2" ? { ...host, install: runningInstall } : host,
+                    host.id === "host_2" ? { ...host, install } : host,
                   ),
                 }
               : baseState,
@@ -234,7 +243,15 @@ describe("settings sections", () => {
     await slot.findByText("Downloading install.sh");
     fireEvent.click(await slot.findByRole("button", { name: "Continue in background" }));
     await waitFor(() => expect(slot.queryByRole("dialog")).toBeNull());
-    expect(await slot.findByRole("button", { name: "View progress" })).toBeTruthy();
+    fireEvent.click(await slot.findByRole("button", { name: "View progress" }));
+    const details = await slot.findByRole("button", { name: /Installation details/ });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    install = failedInstall;
+    await slot.behavior.emitRealtime("state-changed", { reason: "install" });
+    expect(await slot.findByText("Could not resolve host")).toBeTruthy();
+    expect(details.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(details);
+    expect(details.getAttribute("aria-expanded")).toBe("false");
     slot.lifecycle.unmount();
   });
 
