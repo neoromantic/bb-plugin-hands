@@ -15,6 +15,7 @@ BB renders the declared settings first. Hands then adds four cards:
 
 Rows stay on one line. Where a routing mode or checklist item has more detail, a
 `?` icon appears on hover and shows it in a tooltip on hover or keyboard focus.
+The tooltip is portaled, so a collapsing panel cannot cut it off.
 
 The routing card and BB's own `Routing mode` select edit the same setting. The
 card writes through `bb.sdk.plugins.updateSettings`, so both stay in sync with

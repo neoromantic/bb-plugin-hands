@@ -1,31 +1,33 @@
+<!-- managed by devkit v1: edit in https://github.com/neoromantic/devkit/blob/main/templates/CONTRIBUTING.md -->
+
 # Contributing
 
-- Open an issue first for features and UI changes. Bug fixes can go straight to
-  a pull request.
-- Run `bun run check` (type check, tests, `bb plugin build`). CI runs the same.
-- Keep pure logic in `src/` and unit-test it. Server and host behavior is
-  tested with `@get-bb/plugin-sdk/testing`; do not mock the fake host's
-  storage.
-- Never bundle Cua Driver binaries, and never run its installer or request
-  permissions without the user's explicit confirmation.
-- Any BB SDK surface you rely on must exist in the `@get-bb/plugin-sdk` version
-  pinned in `package.json`; raise `engines.bbPluginSdk` with it.
-- For a release, set the same version in `package.json` and `PLUGIN_VERSION` in
-  `host.ts`, and add a `CHANGELOG.md` entry.
+Thanks for helping. This is a small project with one maintainer, so short, focused pull requests
+get merged fastest.
 
-## Follow a new Cua Driver version
+## Before you start
 
-Install the new Cua Driver, then regenerate the bundled tool schemas and review
-the diff:
+- For anything bigger than a small fix, open an issue first so we can agree on the approach.
+- Read `AGENTS.md`: it holds the project rules for people and coding agents alike.
 
-```sh
-bun run sync:schemas
-```
+## Making a change
 
-`src/catalog.ts` picks which tools get their own `cua_*` entry. Keep names and
-parameters identical to
-[upstream](https://cua.ai/docs/reference/cua-driver/mcp-tools), so `cua_call`
-and the typed tools agree.
+1. Fork the repo and create a branch from `main`.
+2. Set up the project as described in the README.
+3. Make the change, with tests. Tests run offline and use made-up data only.
+4. Run the native checks, tests and build commands listed in `AGENTS.md` for the project. In
+   a Bun project, `bun fmt` formats the code and `bun run check` runs the format check
+   and the linter.
+5. Optional: run `lefthook install` once to get the shared pre-commit hooks (secret and privacy
+   scan, and the format and lint check where the project has them).
+6. Open a pull request. Use a [Conventional Commits](https://www.conventionalcommits.org/) title,
+   such as `fix: handle empty config`, unless `AGENTS.md` sets another commit style.
 
-`bun run test:live` drives Calculator and a separate Chrome with a throwaway
-profile through the installed Cua Driver. It opens real apps on your desktop.
+## What not to commit
+
+Real names, phone numbers, tokens, session files, local paths or any personal data. CI scans for
+secrets on every pull request.
+
+## License
+
+By contributing you agree that your work is released under the project's license.

@@ -132,7 +132,9 @@ Do not keep both. Their tools have the same names, and BB gives a name to the pl
 
 ```sh
 bun install
-bun run check          # type check, tests, build
+bun run check          # format, lint, types, unused code
+bun run test           # offline tests
+bun run build          # bb plugin build
 bb plugin install .    # install this checkout
 ```
 

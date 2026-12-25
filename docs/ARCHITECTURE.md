@@ -94,7 +94,19 @@ flowchart TD
   goes idle, fails, or is archived or deleted, and starts a new label when work
   resumes. A `session` argument from an agent is dropped.
 - When Cua Driver answers `session_ended`, the call is retried once with a
-  fresh label.
+  fresh label. Only a refusal code counts: a failure inside a tool or script
+  that already ran has none, whatever its text says, and is never repeated.
+- `bb hands call` outside a thread has its own session too. Ending the
+  connection's unnamed one would break `list_sessions` for every thread.
+- A dropped connection ends every session it carried, so the server forgets that
+  machine's labels.
+- Grants belong to the Cua Driver service, which refuses `mcp --grant` while it
+  runs. For signed-in browser profiles the host restarts the service with the
+  grant added, which drops the shared connection. It never removes a grant,
+  because another client may have started the service that way. The restart goes
+  through LaunchServices so that `CuaDriver.app` keeps its macOS permissions.
+- An update disconnects and stops the running driver before the installer
+  replaces its binary.
 - Reload replaces the server registration set atomically; the host worker
   moves to the new generation on its next call.
 
@@ -105,6 +117,10 @@ tool. Their input schemas come from `src/upstream-schemas.generated.ts`, a
 snapshot of `tools/list`. Arguments are forwarded untouched, so Cua Driver
 validates its own API. A machine whose driver version differs from the snapshot
 advertises its own `tools/list` once it has been read.
+
+BB rejects a per-session schema that is over 128 KiB or has a recursive
+reference, and one rejected schema drops every tool selected for that session.
+Such a schema falls back to the bundled one.
 
 Text and images in a result stay as they are. `structuredContent` is appended as
 JSON text of at most 200,000 characters.
@@ -127,6 +143,9 @@ Before each action the server checks a readiness status at most 30 seconds old.
 If the driver or a required macOS permission is missing, the tool returns the
 setup step and a link to the settings page instead of acting. A
 `permissions_pending` refusal from Cua Driver gets the same guidance.
+
+Each check also asks for updates. Cua Driver caches that answer on disk for 20
+hours, so frequent checks stay cheap.
 
 ## Stored data
 
