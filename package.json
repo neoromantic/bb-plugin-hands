@@ -20,7 +20,11 @@
     ]
   },
   "bbMarketplace": {
-    "category": "agents-and-providers"
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./assets/hands.png",
+      "./assets/setup.png"
+    ]
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.3.3",

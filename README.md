@@ -6,7 +6,7 @@ Hands is a plugin for [BB](https://getbb.app). Agents in BB threads get `cua_*` 
 
 Hands is an independent community plugin, not affiliated with or endorsed by Cua AI, Inc. or the BB team. It continues Juan Bermudez's [bb-plugin-cua-driver](https://github.com/juanbermudez/bb-plugin-cua-driver).
 
-<!-- hero image: assets/hands.png -->
+<img src="assets/hands.png" width="600" alt="A BB thread. Asked to work out 12 × 12 in Calculator without taking over the screen, the agent loads the hands skill, makes four cua_ tool calls, replies that Calculator, run in the background, shows 12 × 12 = 144, and shows a picture of the Calculator window.">
 
 ## Install
 
@@ -25,6 +25,8 @@ bb plugin install "git:https://github.com/neoromantic/bb-plugin-hands.git@>=0.5.
 ### Set up Cua Driver
 
 Hands never installs Cua Driver silently. Open **Settings → Installed plugins → Hands**, expand your machine and select **Install Cua Driver…**, or run `bb hands install --yes`. Both download Cua's official install script and run it as your user after you confirm. On macOS, then select **Grant macOS permissions** (or run `bb hands grant`) and approve Accessibility and Screen Recording.
+
+<img src="assets/setup.png" width="600" alt="The Hands settings page with one machine, Studio Mac, marked Ready. Machine connection, Cua Driver v0.86.0, Driver service, Accessibility and Screen Recording are ticked; Direct screen capture says Automatic.">
 
 To do it yourself:
 
