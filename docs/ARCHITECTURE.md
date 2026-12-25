@@ -100,11 +100,13 @@ flowchart TD
   connection's unnamed one would break `list_sessions` for every thread.
 - A dropped connection ends every session it carried, so the server forgets that
   machine's labels.
-- Grants belong to the Cua Driver service, which refuses `mcp --grant` while it
-  runs. For signed-in browser profiles the host restarts the service with the
+- On macOS, grants belong to the Cua Driver service, which refuses `mcp --grant`
+  while it runs. For signed-in browser profiles the host restarts the service with the
   grant added, which drops the shared connection. It never removes a grant,
   because another client may have started the service that way. The restart goes
   through LaunchServices so that `CuaDriver.app` keeps its macOS permissions.
+  On Windows and Linux there is no service to restart, and the host adds no
+  grant.
 - An update disconnects and stops the running driver before the installer
   replaces its binary.
 - Reload replaces the server registration set atomically; the host worker
@@ -144,8 +146,8 @@ If the driver or a required macOS permission is missing, the tool returns the
 setup step and a link to the settings page instead of acting. A
 `permissions_pending` refusal from Cua Driver gets the same guidance.
 
-Each check also asks for updates. Cua Driver caches that answer on disk for 20
-hours, so frequent checks stay cheap.
+Each check also asks for updates. Cua Driver caches that answer on disk for an
+hour, so frequent checks stay cheap.
 
 ## Stored data
 

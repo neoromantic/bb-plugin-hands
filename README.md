@@ -10,7 +10,7 @@ Hands is an independent community plugin, not affiliated with or endorsed by Cua
 
 ## Install
 
-Requires BB 0.39 or later, and Cua Driver 0.86 or later on every machine agents should operate. Coming from the Computer Use plugin (`cua-driver`)? [Remove it first](#move-from-computer-use-cua-driver).
+Requires BB 0.40 or later, and Cua Driver 0.86 or later on every machine agents should operate. Coming from the Computer Use plugin (`cua-driver`)? [Remove it first](#move-from-computer-use-cua-driver).
 
 ```sh
 bb plugin install hands
@@ -24,7 +24,7 @@ bb plugin install "git:https://github.com/neoromantic/bb-plugin-hands.git@>=0.5.
 
 ### Set up Cua Driver
 
-Hands never installs Cua Driver silently. Open **Settings → Installed plugins → Hands**, expand your machine and select **Install Cua Driver…**, or run `bb hands install --yes`. Both download Cua's official install script and run it as your user after you confirm. On macOS, then select **Grant macOS permissions** (or run `bb hands grant`) and approve Accessibility and Screen Recording.
+Hands never installs Cua Driver silently. Open **Settings → Installed plugins → Hands**, expand your machine, select **Check setup** and then **Install Cua Driver…**, or run `bb hands install --yes`. Both download Cua's official install script and run it as your user after you confirm. On macOS, then select **Grant macOS permissions** (or run `bb hands grant`) and approve Accessibility and Screen Recording.
 
 <img src="assets/setup.png" width="600" alt="The Hands settings page with one machine, Studio Mac, marked Ready. Machine connection, Cua Driver v0.86.0, Driver service, Accessibility and Screen Recording are ticked; Direct screen capture says Automatic.">
 
@@ -89,10 +89,10 @@ Everything is in **Settings → Installed plugins → Hands**. Use `bb plugin co
 | Browser tools              | `browserTools`            | `true`          | `cua_get_browser_state`, `cua_browser_prepare`, `cua_browser_cdp`. |
 | Clipboard tools            | `clipboardTools`          | `true`          | `cua_clipboard_read`, `cua_clipboard_write`.                       |
 | Passthrough tools          | `passthroughTools`        | `true`          | `cua_call` and `cua_describe`.                                     |
-| Signed-in browser profiles | `signedInBrowserProfiles` | `false`         | Lets agents attach to your own Chrome or Edge window.              |
+| Signed-in browser profiles | `signedInBrowserProfiles` | `false`         | macOS only. Lets agents attach to your own Chrome or Edge window.  |
 | Session label prefix       | `sessionPrefix`           | `bb`            | Start of the label shown beside the agent cursor.                  |
 
-**Signed-in browser profiles** gives agents the sites you are signed in to. On macOS, Hands restarts the Cua Driver service with `--grant existing-profile`. On Windows and Linux, start `cua-driver serve --grant existing-profile` yourself. Turning the setting off blocks new attachments at once, but the running service keeps the grant until you run `cua-driver stop`.
+**Signed-in browser profiles** gives agents the sites you are signed in to. Hands restarts the Cua Driver service with `--grant existing-profile` for it. This works on macOS only; on Windows and Linux the setting has no effect. Turning the setting off blocks new attachments at once, but the running service keeps the grant until you run `cua-driver stop`.
 
 ## Commands
 

@@ -257,18 +257,13 @@ export function createCuaHostEntry(deps: HostDependencies) {
   }
 
   async function ensureDaemonGrants(binary: string, grants: readonly DriverGrant[]) {
-    if (grants.length === 0) return;
+    if (grants.length === 0 || deps.platform !== "darwin") return;
     const listing = await deps.exec("ps", ["-axo", "command="], PROBE_TIMEOUT_MS);
     const current = listing.code === 0 ? parseDaemonGrants(listing.stdout) : null;
     if (current !== null && grants.every((grant) => current.includes(grant))) return;
     const flags = [...new Set([...(current ?? []), ...grants])]
       .sort()
       .flatMap((grant) => ["--grant", grant]);
-    if (deps.platform !== "darwin") {
-      throw new Error(
-        `Signed-in browser profiles need the Cua Driver service started with ${flags.join(" ")}. Run \`cua-driver stop\` and then \`cua-driver serve ${flags.join(" ")}\` on this machine.`,
-      );
-    }
     if (current !== null) await deps.exec(binary, ["stop"], PROBE_TIMEOUT_MS);
     await deps.exec(
       "open",

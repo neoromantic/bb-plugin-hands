@@ -473,6 +473,22 @@ describe("hands host entry", () => {
     await harness.experimental_dispose();
   });
 
+  it.each(["linux", "win32"] as const)(
+    "keeps tools working on %s, where signed-in profiles have no service to restart",
+    async (platform) => {
+      const { entry, executed } = deps({ platform, fileExists: async () => true });
+      const harness = experimental_createHostEntryHarness(entry);
+      const result = await harness.experimental_call("callTool", {
+        name: "list_apps",
+        arguments: {},
+        grants: ["existing-profile"],
+      });
+      expect(result.isError).toBe(false);
+      expect(executed).toEqual([]);
+      await harness.experimental_dispose();
+    },
+  );
+
   it("stops the running driver before an update replaces it", async () => {
     const { entry, processes, written } = deps({ installed: true });
     const harness = experimental_createHostEntryHarness(entry);

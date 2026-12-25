@@ -280,7 +280,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "boolean",
       label: "Signed-in browser profiles",
       description:
-        "Let browser tools attach to an existing, signed-in Chrome or Edge window. On macOS this restarts Cua Driver with --grant existing-profile. Turning it off blocks those attaches at once; the running service keeps the grant until it restarts (cua-driver stop).",
+        "macOS only. Let browser tools attach to an existing, signed-in Chrome or Edge window. This restarts Cua Driver with --grant existing-profile. Turning it off blocks those attaches at once; the running service keeps the grant until it restarts (cua-driver stop).",
       default: false,
     },
     sessionPrefix: {

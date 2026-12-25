@@ -6,8 +6,8 @@ later ones come from [Sergey Petrov's fork](https://github.com/neoromantic/bb-pl
 
 ## 0.5.0
 
-The plugin is now called **Hands**. It works as Computer Use 0.4.0 did; only
-names changed.
+The plugin is now called **Hands**. Apart from the names, it works as Computer
+Use 0.4.0 did, with the two corrections at the end of this list.
 
 - The plugin id is `hands` (was `cua-driver`), and the package is
   `bb-plugin-hands`. BB sees a new plugin, so settings do not carry over.
@@ -18,6 +18,10 @@ names changed.
   gives the browser and clipboard tools the names agents see.
 - Unchanged: the `cua_*` tool names, the setting keys, and the routing values
   (`cua`, `native`, `off`, `cua-everywhere`, `prefer-native`).
+- **Signed-in browser profiles** is macOS only. On Windows and Linux it has no
+  effect; before, turning it on could make every tool call fail there.
+- The stated minimum is BB 0.40. BB 0.39 already refused to install 0.4.0,
+  because its plugin SDK is too old.
 
 To move from `cua-driver`, note your settings, run
 `bb plugin remove cua-driver`, install Hands, and set them again with

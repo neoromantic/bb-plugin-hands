@@ -137,7 +137,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   tool(
     "get_desktop_state",
     "desktop",
-    'Capture the full primary display at native resolution. Use only for desktop-scope work with no single target window. metadata_only: "display" returns only the size and scale.',
+    'Capture the full primary display, scaled down on macOS unless max_image_dimension is 0. Use only for desktop-scope work with no single target window. metadata_only: "display" returns only the size and scale.',
     { pending: "Capturing desktop", completed: "Captured desktop" },
   ),
   tool(

@@ -12,7 +12,7 @@ Tools run on the machine that owns the thread, including remote BB machines.
 
 ## Requirements
 
-- BB 0.39 or later.
+- BB 0.40 or later.
 - [Cua Driver](https://cua.ai/docs/how-to-guides/driver/install) 0.86 or later on each machine: a separate, free, open-source program from Cua AI, Inc. Hands runs its official installer only after you confirm.
 - On macOS, the Accessibility and Screen Recording permissions. Hands has been used on macOS; on Windows and Linux only automated tests cover it.
 
