@@ -7,8 +7,8 @@ BB renders the declared settings first. Hands then adds four cards:
 1. **Routing mode** keeps the three choices visible because this is the primary
    decision.
 2. **Provider overrides** starts collapsed and expands to the provider list.
-3. **Cua Driver on your machines** gives every enrolled machine an expandable
-   setup checklist. Machines that need attention open automatically. Manual
+3. **Cua Driver on your machines** gives every online machine an expandable
+   setup checklist; offline machines are only listed. Machines that need attention open automatically. Manual
    setup and troubleshooting commands stay collapsed beneath the list.
 4. **About Hands** credits Cua AI and links to the Cua Driver documentation and
    source.
@@ -47,9 +47,10 @@ shows:
 - the macOS Accessibility and Screen Recording permissions,
 - macOS direct-capture consent, which macOS may ask for on the first screenshot.
 
-Every check has a text status besides its icon. Actions appear only when they
-apply: **Install Cua Driver…**, **Update to vX…**, **Grant macOS permissions** and
-**Check setup**. The latest driver error is shown in the panel.
+A completed check shows a tick, labelled Ready for screen readers; the others
+show a text status. Actions appear only when they apply: **Install Cua Driver…**,
+**Update to vX…**, **Grant macOS permissions** and **Check setup**. A machine that
+has never been checked offers only **Check setup**. The latest driver error is shown in the panel.
 
 Results are stored and refresh through the `state-changed` realtime channel.
 Installer output arrives as host signals and is not stored.
