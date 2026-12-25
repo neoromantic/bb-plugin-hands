@@ -14,6 +14,8 @@ names changed.
 - The command is `bb hands` (was `bb cua`), and the agent skill is `hands` (was
   `cua-computer-use`).
 - A new icon replaces the one derived from Cua's logo.
+- The settings page says "Provider tools" where it said "Harness-native", and
+  gives the browser and clipboard tools the names agents see.
 - Unchanged: the `cua_*` tool names, the setting keys, and the routing values
   (`cua`, `native`, `off`, `cua-everywhere`, `prefer-native`).
 

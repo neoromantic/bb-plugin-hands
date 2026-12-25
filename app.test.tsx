@@ -20,7 +20,7 @@ const baseState = {
       native: true,
       override: "inherit",
       decision: "native",
-      decisionLabel: "Harness-native computer use",
+      decisionLabel: "Provider tools",
     },
     {
       id: "pi",

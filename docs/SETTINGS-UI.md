@@ -37,8 +37,9 @@ The dialog can be closed while the installer runs. The machine panel then shows
 
 ## Checklist per machine
 
-The collapsed header shows the online state, the overall status and the number of
-completed checks. Expanding it shows:
+The collapsed header shows the online state and the overall status. When something
+needs attention, it also counts the completed checks, such as `3/5`. Expanding it
+shows:
 
 - the BB machine connection,
 - the Cua Driver version, and a newer one if available,

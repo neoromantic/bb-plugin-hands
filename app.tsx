@@ -46,7 +46,7 @@ const MODES: Array<{ value: Mode; title: string; detail: string }> = [
 const OVERRIDES: Array<{ value: Override; label: string }> = [
   { value: "inherit", label: "Follow mode" },
   { value: "cua", label: "Cua Driver" },
-  { value: "native", label: "Harness-native" },
+  { value: "native", label: "Provider tools" },
   { value: "off", label: "Off" },
 ];
 
@@ -517,7 +517,7 @@ function setupChecks(host: Host) {
   const checks: SetupCheck[] = [
     {
       label: "Machine connection",
-      detail: host.status === "connected" ? undefined : "Bring this machine online in bb",
+      detail: host.status === "connected" ? undefined : "Bring this machine online in BB",
       state: host.status === "connected" ? "complete" : "required",
     },
     {
@@ -955,7 +955,7 @@ export function AboutHands() {
   return (
     <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
       <p>
-        Hands is an independent bb integration powered by{" "}
+        Hands is an independent BB integration powered by{" "}
         <strong className="font-medium text-foreground">Cua Driver</strong>, the open-source desktop
         and browser automation runtime from Cua AI, Inc.
       </p>

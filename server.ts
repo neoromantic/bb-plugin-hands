@@ -260,13 +260,13 @@ export default async function plugin(bb: BbPluginApi) {
       type: "boolean",
       label: "Browser tools",
       description:
-        "Expose typed Chrome, Edge, and Electron page tools (get_browser_state, browser_prepare, browser_cdp).",
+        "Expose typed Chrome, Edge, and Electron page tools (cua_get_browser_state, cua_browser_prepare, cua_browser_cdp).",
       default: true,
     },
     clipboardTools: {
       type: "boolean",
       label: "Clipboard tools",
-      description: "Expose clipboard_read and clipboard_write.",
+      description: "Expose cua_clipboard_read and cua_clipboard_write.",
       default: true,
     },
     passthroughTools: {
@@ -287,7 +287,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "string",
       label: "Session label prefix",
       description:
-        "Each active bb thread run gets its own Cua session label beginning with <prefix>-<threadId>, shown in the agent cursor badge.",
+        "Each active BB thread run gets its own Cua session label beginning with <prefix>-<threadId>, shown in the agent cursor badge.",
       default: "bb",
     },
   });

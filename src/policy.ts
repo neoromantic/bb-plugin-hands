@@ -46,7 +46,7 @@ export function describeDecision(decision: ProviderDecision) {
     case "cua":
       return "Cua Driver tools";
     case "native":
-      return "Harness-native computer use";
+      return "Provider tools";
     case "off":
       return "No computer use";
   }
