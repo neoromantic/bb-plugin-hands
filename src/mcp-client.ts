@@ -41,6 +41,7 @@ export class McpStdioClient {
   private closeReason: string | null = null;
   private readonly closeListeners = new Set<(reason: string) => void>();
   private stderrTail = "";
+  private lastCall: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly child: McpChild) {
     const lines = createInterface({ input: child.stdout });
@@ -104,7 +105,7 @@ export class McpStdioClient {
   }
 
   async callTool(name: string, args: Record<string, unknown>, signal?: AbortSignal) {
-    const result = (await this.request("tools/call", { name, arguments: args }, signal)) as {
+    const result = (await this.enqueueCall({ name, arguments: args }, signal)) as {
       content?: unknown;
       isError?: unknown;
       structuredContent?: unknown;
@@ -130,31 +131,27 @@ export class McpStdioClient {
     this.handleClose(reason);
   }
 
-  private request(method: string, params: unknown, signal?: AbortSignal) {
+  private enqueueCall(params: unknown, signal?: AbortSignal) {
+    const reply = this.lastCall.then(() => {
+      if (signal?.aborted) throw new Error("tool call aborted");
+      return this.request("tools/call", params);
+    });
+    this.lastCall = reply.catch(() => undefined);
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new Error("tool call aborted"));
+      signal?.addEventListener("abort", onAbort, { once: true });
+      reply.then(resolve, reject).finally(() => signal?.removeEventListener("abort", onAbort));
+      if (signal?.aborted) onAbort();
+    });
+  }
+
+  private request(method: string, params: unknown) {
     if (this.closed) {
       return Promise.reject(new Error(`MCP transport closed: ${this.closeReason ?? "unknown"}`));
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const onAbort = () => {
-        this.pending.delete(id);
-        reject(new Error("tool call aborted"));
-      };
-      if (signal?.aborted) {
-        onAbort();
-        return;
-      }
-      signal?.addEventListener("abort", onAbort, { once: true });
-      this.pending.set(id, {
-        resolve: (value) => {
-          signal?.removeEventListener("abort", onAbort);
-          resolve(value);
-        },
-        reject: (error) => {
-          signal?.removeEventListener("abort", onAbort);
-          reject(error);
-        },
-      });
+      this.pending.set(id, { resolve, reject });
       this.write({ jsonrpc: "2.0", id, method, params });
     });
   }

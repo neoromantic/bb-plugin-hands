@@ -4,6 +4,12 @@ Versions up to 0.4.0 were released as Computer Use (`cua-driver`). 0.1.0 and
 0.2.0 are by [Juan Bermudez](https://github.com/juanbermudez/bb-plugin-cua-driver),
 later ones come from [Sergey Petrov's fork](https://github.com/neoromantic/bb-plugin-cua-driver).
 
+## 0.5.1
+
+- Calls from several threads on one machine now wait for each other. Cua Driver
+  0.86 refuses a call while another is running, so agents working at the same
+  time got "A call is in progress. No actions queued."
+
 ## 0.5.0
 
 The plugin is now called **Hands**. Apart from the names, it works as Computer

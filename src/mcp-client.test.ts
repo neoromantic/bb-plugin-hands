@@ -109,4 +109,30 @@ describe("McpStdioClient", () => {
     expect(result.isError).toBe(false);
     expect(result.structuredContent).toEqual({ elements: [] });
   });
+
+  it("sends one call at a time and waits for the driver even when a call is aborted", async () => {
+    const fake = fakeChild();
+    const client = new McpStdioClient(fake.child);
+    const abortRunning = new AbortController();
+    const abortQueued = new AbortController();
+    const running = client.callTool("click", { pid: 1 }, abortRunning.signal);
+    const queued = client.callTool("click", { pid: 2 }, abortQueued.signal);
+    const last = client.callTool("click", { pid: 3 });
+    const sentPids = () =>
+      fake.written.map(
+        (message) => (message.params as { arguments: { pid: number } }).arguments.pid,
+      );
+    await flush();
+    abortRunning.abort();
+    abortQueued.abort();
+    await expect(running).rejects.toThrow(/aborted/);
+    await expect(queued).rejects.toThrow(/aborted/);
+    expect(sentPids()).toEqual([1]);
+
+    fake.reply({ jsonrpc: "2.0", id: 1, result: { content: [] } });
+    await flush();
+    expect(sentPids()).toEqual([1, 3]);
+    fake.reply({ jsonrpc: "2.0", id: 2, result: { content: [{ type: "text", text: "done" }] } });
+    expect((await last).content).toEqual([{ type: "text", text: "done" }]);
+  });
 });
