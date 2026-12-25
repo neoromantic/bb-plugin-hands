@@ -89,6 +89,10 @@ flowchart TD
   Driver's name for its full tool registry; its default compact server keeps
   the selected app and browser per connection, so threads would steer each
   other.
+- Cua Driver 0.86 refuses a second call on a connection that is still busy, so
+  `McpStdioClient` queues tool calls. The next one goes out when the driver has
+  answered the last, even if the agent aborted that one. A long call in one
+  thread therefore delays the others on the same machine.
 - Each active thread run has its own Cua session label,
   `<prefix>-<threadId>-<suffix>`. The plugin ends the session when the thread
   goes idle, fails, or is archived or deleted, and starts a new label when work

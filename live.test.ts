@@ -135,6 +135,14 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
     }
   });
 
+  it("answers calls that arrive at the same time", async () => {
+    const { call } = await livePlugin();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => call("cua_get_desktop_state", { metadata_only: "display" })),
+    );
+    for (const result of results) expect(structuredOf(result).width).toBeGreaterThan(0);
+  });
+
   it("fills in and submits a page in a separate browser", async () => {
     const server: Server = createServer((_request, response) => {
       response.setHeader("content-type", "text/html");
