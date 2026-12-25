@@ -55,9 +55,9 @@ async function livePlugin(settings: Record<string, string | boolean> = {}) {
   };
   const handlers = hostEntry.handlers as unknown as Record<string, (input: unknown, context: unknown) => unknown>;
   const { bb, harness } = createFakePluginHost({
-    pluginId: "cua-driver",
+    pluginId: "hands",
     settings,
-    agentSkillIds: ["cua-computer-use"],
+    agentSkillIds: ["hands"],
     sdk: {
       threads: { get: async () => ({ ...makeThreadResponse({ id: "thr_live" }), environmentId: "env_live" }) },
       environments: { get: async () => ({ id: "env_live", hostId: "this-mac" }) },

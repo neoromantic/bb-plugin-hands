@@ -20,7 +20,7 @@ import {
 } from "./src/contract.js";
 import { McpStdioClient, type McpChild, type McpContentPart } from "./src/mcp-client.js";
 
-export const PLUGIN_VERSION = "0.3.2";
+export const PLUGIN_VERSION = "0.5.0";
 const BINARY_CACHE_MS = 60_000;
 const PROBE_TIMEOUT_MS = 8_000;
 const GRANT_TIMEOUT_MS = 120_000;
@@ -308,7 +308,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
         }
       });
       try {
-        await next.initialize("bb-plugin-cua-driver", PLUGIN_VERSION);
+        await next.initialize("bb-plugin-hands", PLUGIN_VERSION);
         tools = await next.listTools();
       } catch (error) {
         const stderr = next.recentStderr;

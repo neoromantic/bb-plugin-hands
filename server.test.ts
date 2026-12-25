@@ -57,9 +57,9 @@ async function load(options: {
 } = {}) {
   const hostCalls: Array<{ method: string; input: unknown; hostId: string }> = [];
   const { bb, harness } = createFakePluginHost({
-    pluginId: "cua-driver",
+    pluginId: "hands",
     settings: options.settings ?? {},
-    agentSkillIds: ["cua-computer-use"],
+    agentSkillIds: ["hands"],
     sdk: {
       threads: { get: async () => ({ ...makeThreadResponse({ id: "thr_1" }), environmentId: "env_1" }) },
       environments: { get: async () => ({ id: "env_1", hostId: "host_9" }) },
@@ -95,13 +95,13 @@ async function load(options: {
   return { bb, harness, hostCalls };
 }
 
-describe("cua-driver server", () => {
+describe("hands server", () => {
   it("offers cua tools to claude-code and pi but not to codex in prefer-native mode", async () => {
     const { harness } = await load();
     const claude = await harness.behavior.resolveAgentConfiguration(context("claude-code"));
     expect(names(claude)).toContain("cua_get_window_state");
     expect(names(claude)).toContain("cua_browser_cdp");
-    expect(claude.skills).toEqual(["cua-computer-use"]);
+    expect(claude.skills).toEqual(["hands"]);
     expect(claude.instructions).toMatch(/readiness .* unknown|call cua_status/i);
 
     const codex = await harness.behavior.resolveAgentConfiguration(context("codex"));
@@ -193,7 +193,7 @@ describe("cua-driver server", () => {
 
     const blocked = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
     expect(blocked.isError).toBe(true);
-    expect(blocked.content[0]?.text).toContain("[Open Computer Use settings](/settings/plugins/cua-driver)");
+    expect(blocked.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
     expect(blocked.content[0]?.text).toMatch(/Install Cua Driver/);
     expect(hostCalls.some((call) => call.method === "callTool")).toBe(false);
 
@@ -209,7 +209,7 @@ describe("cua-driver server", () => {
     const result = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toMatch(/Screen Recording/);
-    expect(result.content[0]?.text).toContain("[Open Computer Use settings](/settings/plugins/cua-driver)");
+    expect(result.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
     expect(result.content[0]?.text).toMatch(/Grant macOS permissions/);
     expect(hostCalls.some((call) => call.method === "callTool")).toBe(false);
   });
@@ -225,7 +225,7 @@ describe("cua-driver server", () => {
 
     const result = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
     expect(result.isError).toBe(true);
-    expect(result.content[0]?.text).toContain("[Open Computer Use settings](/settings/plugins/cua-driver)");
+    expect(result.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
     expect(result.content[0]?.text).toMatch(/Driver detail:.*permissions_pending/);
     expect(hostCalls.some((call) => call.method === "callTool")).toBe(true);
     expect(hostCalls.filter((call) => call.method === "status")).toHaveLength(2);

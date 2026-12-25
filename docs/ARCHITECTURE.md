@@ -1,5 +1,9 @@
 # Architecture
 
+Hands has three parts: server code in the BB server, a settings page, and a host
+entry that BB runs on the machine being driven. Only the host entry talks to Cua
+Driver.
+
 ## Components
 
 ```mermaid
@@ -37,7 +41,7 @@ sequenceDiagram
   B->>S: execute(args, {threadId, signal})
   S->>B: threads.get → environments.get
   B-->>S: hostId
-  S->>H: callTool {name: click, arguments, session: bb-thr_x} (hostId)
+  S->>H: callTool {name: click, arguments, session: bb-thr_x-…} (hostId)
   alt no MCP session yet
     H->>C: spawn `cua-driver mcp --legacy-mcp`, initialize, tools/list
     H-->>S: signal connectionChanged {connected: true}
@@ -58,7 +62,7 @@ flowchart TD
   O -- yes --> D[decision = override]
   O -- no --> M{mode}
   M -- off --> OFF[tools: none]
-  M -- cua-everywhere --> CUA[tools: enabled groups<br/>skill: cua-computer-use<br/>instructions: readiness line]
+  M -- cua-everywhere --> CUA[tools: enabled groups<br/>skill: hands<br/>instructions: readiness line]
   M -- prefer-native --> N{provider has native computer use?}
   N -- yes (codex) --> OFF
   N -- no --> CUA
@@ -81,5 +85,56 @@ flowchart TD
 - Host workers are lazy and evicted after 5 idle minutes unless retained; the
   plugin retains the worker only while an MCP session is open and releases it
   on the 10-minute idle disconnect, so an idle machine runs no extra process.
+- Every thread on a machine shares one MCP connection. `--legacy-mcp` is Cua
+  Driver's name for its full tool registry; its default compact server keeps
+  the selected app and browser per connection, so threads would steer each
+  other.
+- Each active thread run has its own Cua session label,
+  `<prefix>-<threadId>-<suffix>`. The plugin ends the session when the thread
+  goes idle, fails, or is archived or deleted, and starts a new label when work
+  resumes. A `session` argument from an agent is dropped.
+- When Cua Driver answers `session_ended`, the call is retried once with a
+  fresh label.
 - Reload replaces the server registration set atomically; the host worker
   moves to the new generation on its next call.
+
+## Tools and schemas
+
+`src/catalog.ts` picks the Cua Driver tools that get their own `cua_<name>`
+tool. Their input schemas come from `src/upstream-schemas.generated.ts`, a
+snapshot of `tools/list`. Arguments are forwarded untouched, so Cua Driver
+validates its own API. A machine whose driver version differs from the snapshot
+advertises its own `tools/list` once it has been read.
+
+Text and images in a result stay as they are. `structuredContent` is appended as
+JSON text of at most 200,000 characters.
+
+Tool names are unique across BB plugins, and the plugin that loads first keeps a
+name. If another plugin already registered one of these names, `configure()`
+selects a tool Hands does not own, and BB leaves out everything Hands
+contributes to that session.
+
+## Finding Cua Driver
+
+The host entry looks in this order and caches the answer for a minute:
+
+1. `CUA_DRIVER_PATH`
+2. every `PATH` entry
+3. `~/.local/bin/cua-driver` on macOS and Linux, or
+   `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin\cua-driver.exe` on Windows
+
+Before each action the server checks a readiness status at most 30 seconds old.
+If the driver or a required macOS permission is missing, the tool returns the
+setup step and a link to the settings page instead of acting. A
+`permissions_pending` refusal from Cua Driver gets the same guidance.
+
+## Stored data
+
+| Where | Key | Value |
+| --- | --- | --- |
+| BB settings | `mode`, `browserTools`, `clipboardTools`, `passthroughTools`, `signedInBrowserProfiles`, `sessionPrefix` | see the README |
+| Plugin storage | `policy-overrides` | provider id to `cua`, `native` or `off`; `inherit` is removed |
+| Plugin storage | `driver-status:<hostId>` | the last readiness check of that machine |
+
+Provider ids are dynamic because plugins add providers, so overrides live in
+plugin storage instead of declared settings.

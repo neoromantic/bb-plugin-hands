@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "bb-plugin-cua-driver",
+      "name": "bb-plugin-hands",
       "dependencies": {
         "@radix-ui/react-slot": "^1.3.0",
         "class-variance-authority": "^0.7.1",

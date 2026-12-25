@@ -1,16 +1,16 @@
 {
-  "name": "bb-plugin-cua-driver",
-  "version": "0.4.0",
+  "name": "bb-plugin-hands",
+  "version": "0.5.0",
   "type": "module",
   "engines": {
     "bb": ">=0.39",
     "bbPluginSdk": ">=0.4.16"
   },
   "bb": {
-    "name": "Computer Use",
-    "description": "Gives bb agents desktop and browser control, powered by Cua Driver from Cua AI, with per-provider routing.",
+    "name": "Hands",
+    "description": "Lets agents operate desktop apps and browser windows on your machines, in the background. Needs Cua Driver.",
     "branding": {
-      "icon": "./icons/cua.svg"
+      "icon": "./icons/hands.svg"
     },
     "server": "./server.ts",
     "app": "./app.tsx",
@@ -18,6 +18,9 @@
     "skills": [
       "skills"
     ]
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.0",
@@ -45,18 +48,24 @@
     "typescript": "7.0.2",
     "vitest": "^4.0.0"
   },
-  "description": "Computer use for bb agents, powered by Cua Driver: background desktop and browser control on the thread's machine, with per-provider routing.",
+  "description": "Lets agents operate desktop apps and browser windows on your machines, in the background. Needs Cua Driver.",
   "license": "MIT",
+  "author": "Sergey Petrov (https://github.com/neoromantic)",
+  "contributors": [
+    "Juan Bermudez (https://github.com/juanbermudez)"
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/juanbermudez/bb-plugin-cua-driver.git"
+    "url": "git+https://github.com/neoromantic/bb-plugin-hands.git"
   },
-  "homepage": "https://github.com/juanbermudez/bb-plugin-cua-driver#readme",
+  "homepage": "https://github.com/neoromantic/bb-plugin-hands#readme",
+  "bugs": "https://github.com/neoromantic/bb-plugin-hands/issues",
   "keywords": [
     "bb-plugin",
     "computer-use",
-    "cua",
     "desktop-automation",
+    "browser-automation",
+    "cua-driver",
     "mcp"
   ],
   "packageManager": "bun@1.5.0",

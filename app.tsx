@@ -57,7 +57,7 @@ function isState(value: unknown): value is State {
   return typeof value === "object" && value !== null && "providers" in value && "hosts" in value;
 }
 
-function useComputerUseState() {
+function useHandsState() {
   const rpc = useRpc<typeof rpcContract>();
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +205,7 @@ function decisionTone(decision: State["providers"][number]["decision"]): string 
 }
 
 export function RoutingSettings() {
-  const { rpc, state, error, busy, run } = useComputerUseState();
+  const { rpc, state, error, busy, run } = useHandsState();
   if (state === null) return <SectionState error={error} />;
 
   return (
@@ -214,7 +214,7 @@ export function RoutingSettings() {
         <label key={mode.value} className="group/row flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 hover:bg-state-hover">
           <input
             type="radio"
-            name="cua-mode"
+            name="hands-mode"
             value={mode.value}
             checked={state.mode === mode.value}
             disabled={busy !== null}
@@ -229,7 +229,7 @@ export function RoutingSettings() {
 }
 
 export function ProviderOverridesSettings() {
-  const { rpc, state, error, busy, run } = useComputerUseState();
+  const { rpc, state, error, busy, run } = useHandsState();
   if (state === null) return <SectionState error={error} />;
 
   return (
@@ -367,8 +367,8 @@ function InstallDialog({
               : install.running
                 ? `The official Cua installer is running on ${host.name}.`
                 : failed
-                  ? "The installer stopped before Computer Use was ready. Review the details below, then retry."
-                  : "Computer Use can now connect to this machine through Cua Driver."}
+                  ? "The installer stopped before Cua Driver was ready. Review the details below, then retry."
+                  : "Hands can now connect to this machine through Cua Driver."}
           </DialogDescription>
         </DialogHeader>
 
@@ -725,7 +725,7 @@ function ManualInstallHelp() {
 }
 
 export function DriverMachinesSettings() {
-  const { rpc, state, error, busy, run } = useComputerUseState();
+  const { rpc, state, error, busy, run } = useHandsState();
   const [installHostId, setInstallHostId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   if (state === null) return <SectionState error={error} />;
@@ -778,11 +778,11 @@ export function DriverMachinesSettings() {
   );
 }
 
-export function AboutComputerUse() {
+export function AboutHands() {
   return (
     <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
       <p>
-        Computer Use is an independent bb integration powered by <strong className="font-medium text-foreground">Cua Driver</strong>, the open-source desktop and browser automation runtime from Cua AI, Inc.
+        Hands is an independent bb integration powered by <strong className="font-medium text-foreground">Cua Driver</strong>, the open-source desktop and browser automation runtime from Cua AI, Inc.
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         <a className="rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" href={CUA_DOCS_URL} target="_blank" rel="noreferrer">
@@ -817,7 +817,7 @@ export default definePluginApp((app) => {
   });
   app.slots.settingsSection({
     id: "about",
-    title: "About Computer Use",
-    component: AboutComputerUse,
+    title: "About Hands",
+    component: AboutHands,
   });
 });

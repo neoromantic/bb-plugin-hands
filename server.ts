@@ -37,11 +37,11 @@ import { UPSTREAM_DRIVER_VERSION } from "./src/upstream-schemas.generated.js";
 
 const OVERRIDES_KEY = "policy-overrides";
 const STATUS_KEY_PREFIX = "driver-status:";
-const SKILL_NAME = "cua-computer-use";
+const SKILL_NAME = "hands";
 const REALTIME_CHANNEL = "state-changed";
 const SESSION_LABEL_MAX = 125;
 const STATUS_FRESH_MS = 30_000;
-const SETTINGS_PATH = "/settings/plugins/cua-driver";
+const SETTINGS_PATH = "/settings/plugins/hands";
 
 export const INSTALL_INSTRUCTIONS = [
   "Install Cua Driver on the machine that runs this thread:",
@@ -154,7 +154,7 @@ function readinessLine(status: DriverStatus | null): string {
   }
   if (status.daemonRunning === false) parts.push("The driver service was not running at last check; the first call starts it on demand.");
   if (status.updateAvailable === true && status.latestVersion !== null) {
-    parts.push(`Cua Driver ${status.latestVersion} is available; tell the user they can update from ${SETTINGS_PATH} or with \`bb cua update --yes\`.`);
+    parts.push(`Cua Driver ${status.latestVersion} is available; tell the user they can update from ${SETTINGS_PATH} or with \`bb hands update --yes\`.`);
   }
   return parts.join(" ");
 }
@@ -162,17 +162,17 @@ function readinessLine(status: DriverStatus | null): string {
 function setupGuidance(status: DriverStatus, hostId: string): string | null {
   if (!status.installed) {
     return [
-      "Computer Use setup is required because Cua Driver is not installed on this machine.",
-      `[Open Computer Use settings](${SETTINGS_PATH}), expand this machine, and select **Install Cua Driver**.`,
-      `CLI alternative: \`bb cua install --yes --host ${hostId}\`. Retry the tool after the checklist shows Ready.`,
+      "Hands setup is required because Cua Driver is not installed on this machine.",
+      `[Open Hands settings](${SETTINGS_PATH}), expand this machine, and select **Install Cua Driver**.`,
+      `CLI alternative: \`bb hands install --yes --host ${hostId}\`. Retry the tool after the checklist shows Ready.`,
     ].join("\n\n");
   }
   const missing = missingMacPermissions(status);
   if (missing.length === 0) return null;
   return [
-    `Computer Use setup is required. macOS permissions are missing or unconfirmed: **${missing.join(", ")}**.`,
-    `[Open Computer Use settings](${SETTINGS_PATH}), expand this machine, and select **Grant macOS permissions**. Approve the system prompts; a one-time direct-capture prompt may also appear on the first screenshot.`,
-    `CLI alternative: \`bb cua grant --host ${hostId}\`. Retry the tool after the checklist shows Ready.`,
+    `Hands setup is required. macOS permissions are missing or unconfirmed: **${missing.join(", ")}**.`,
+    `[Open Hands settings](${SETTINGS_PATH}), expand this machine, and select **Grant macOS permissions**. Approve the system prompts; a one-time direct-capture prompt may also appear on the first screenshot.`,
+    `CLI alternative: \`bb hands grant --host ${hostId}\`. Retry the tool after the checklist shows Ready.`,
   ].join("\n\n");
 }
 
@@ -455,7 +455,7 @@ export default async function plugin(bb: BbPluginApi) {
         { name, arguments: args, grants: grants(), session: label },
         { hostId, ...(options.signal ? { signal: options.signal } : {}) },
       );
-    // Outside a thread `bb cua call` has its own session too: ending the
+    // Outside a thread `bb hands call` has its own session too: ending the
     // connection's unnamed one would break list_sessions for every thread.
     const caller = options.threadId ?? "cli";
     const result = await send(sessionFor(caller, hostId));
@@ -485,7 +485,7 @@ export default async function plugin(bb: BbPluginApi) {
   ): Promise<ToolCallResult> {
     if (!snapshot.signedInBrowserProfiles && requestsExistingProfile(name, args)) {
       return failure(
-        `Attaching to a signed-in browser profile is turned off. Ask the user to turn on **Signed-in browser profiles** in [Computer Use settings](${SETTINGS_PATH}) if they want this, or work in a separate browser.`,
+        `Attaching to a signed-in browser profile is turned off. Ask the user to turn on **Signed-in browser profiles** in [Hands settings](${SETTINGS_PATH}) if they want this, or work in a separate browser.`,
       );
     }
     const status = await statusForTool(hostId, options.signal);
@@ -499,9 +499,9 @@ export default async function plugin(bb: BbPluginApi) {
     const recovery =
       setupGuidance(refreshed, hostId) ??
       [
-        "Computer Use was blocked by a system permission while using Cua Driver.",
-        `[Open Computer Use settings](${SETTINGS_PATH}), expand this machine, run **Grant macOS permissions**, and retry after the checklist shows Ready.`,
-        `CLI alternative: \`bb cua grant --host ${hostId}\`.`,
+        "Hands was blocked by a system permission while using Cua Driver.",
+        `[Open Hands settings](${SETTINGS_PATH}), expand this machine, run **Grant macOS permissions**, and retry after the checklist shows Ready.`,
+        `CLI alternative: \`bb hands grant --host ${hostId}\`.`,
       ].join("\n\n");
     return failure(`${recovery}\n\nDriver detail: ${toolResultText(result).trim().slice(0, 500)}`);
   }
@@ -556,7 +556,7 @@ export default async function plugin(bb: BbPluginApi) {
       const message = errorMessage(error);
       bb.log.warn(`${toolName} failed on host ${hostId}: ${message}`);
       return failure(
-        `${message}\n\n[Open Computer Use settings](${SETTINGS_PATH}), expand this machine, check its setup, and retry.`,
+        `${message}\n\n[Open Hands settings](${SETTINGS_PATH}), expand this machine, check its setup, and retry.`,
       );
     }
   }
@@ -601,7 +601,7 @@ export default async function plugin(bb: BbPluginApi) {
         `Cua Driver computer use is available on ${context.host.name} through the cua_* tools.`,
         readinessLine(status),
         `If a tool reports that setup is required, stop and give the user its ${SETTINGS_PATH} link instead of retrying.`,
-        "Follow the cua-computer-use skill: snapshot with cua_get_window_state before every element action and verify afterwards.",
+        "Follow the hands skill: snapshot with cua_get_window_state before every element action and verify afterwards.",
       ].join("\n"),
     };
   });
@@ -695,28 +695,28 @@ export default async function plugin(bb: BbPluginApi) {
 
   const USAGE = [
     "Usage:",
-    "  bb cua status [--host <id>] [--json]        Driver readiness on a machine",
-    "  bb cua policy [<providerId> <cua|native|off|inherit>] [--json]",
-    "  bb cua mode <prefer-native|cua-everywhere|off>",
-    "  bb cua tools [--host <id>]                   Upstream tool catalog",
-    "  bb cua call <tool> [<json-args>] [--host <id>]",
-    "  bb cua install --yes [--host <id>]           Run Cua's official installer on a machine",
-    "  bb cua update --yes [--host <id>]            Update Cua Driver to the newest release on its channel",
-    "  bb cua grant [--host <id>]                   Request macOS Accessibility + Screen Recording",
+    "  bb hands status [--host <id>] [--json]        Driver readiness on a machine",
+    "  bb hands policy [<providerId> <cua|native|off|inherit>] [--json]",
+    "  bb hands mode <prefer-native|cua-everywhere|off>",
+    "  bb hands tools [--host <id>]                   Upstream tool catalog",
+    "  bb hands call <tool> [<json-args>] [--host <id>]",
+    "  bb hands install --yes [--host <id>]           Run Cua's official installer on a machine",
+    "  bb hands update --yes [--host <id>]            Update Cua Driver to the newest release on its channel",
+    "  bb hands grant [--host <id>]                   Request macOS Accessibility + Screen Recording",
   ].join("\n");
 
   bb.cli.register({
-    name: "cua",
-    summary: "Cua Driver computer use: readiness, routing policy, and raw tool calls",
+    name: "hands",
+    summary: "Desktop and browser control through Cua Driver: readiness, routing policy, and raw tool calls",
     commands: [
-      { name: "status", summary: "Show Cua Driver readiness for a machine", usage: "bb cua status [--host <id>] [--json]" },
-      { name: "policy", summary: "Show or set per-provider routing overrides", usage: "bb cua policy [<providerId> <cua|native|off|inherit>] [--json]" },
-      { name: "mode", summary: "Set the routing mode", usage: "bb cua mode <prefer-native|cua-everywhere|off>" },
-      { name: "tools", summary: "List the upstream Cua Driver tool catalog", usage: "bb cua tools [--host <id>]" },
-      { name: "call", summary: "Call any Cua Driver tool with JSON arguments", usage: "bb cua call <tool> [<json-args>] [--host <id>]" },
-      { name: "install", summary: "Run Cua's official installer on a machine (requires --yes)", usage: "bb cua install --yes [--host <id>]" },
-      { name: "update", summary: "Update Cua Driver to the newest release on its channel (requires --yes)", usage: "bb cua update --yes [--host <id>]" },
-      { name: "grant", summary: "Request macOS Accessibility and Screen Recording for CuaDriver.app", usage: "bb cua grant [--host <id>]" },
+      { name: "status", summary: "Show Cua Driver readiness for a machine", usage: "bb hands status [--host <id>] [--json]" },
+      { name: "policy", summary: "Show or set per-provider routing overrides", usage: "bb hands policy [<providerId> <cua|native|off|inherit>] [--json]" },
+      { name: "mode", summary: "Set the routing mode", usage: "bb hands mode <prefer-native|cua-everywhere|off>" },
+      { name: "tools", summary: "List the upstream Cua Driver tool catalog", usage: "bb hands tools [--host <id>]" },
+      { name: "call", summary: "Call any Cua Driver tool with JSON arguments", usage: "bb hands call <tool> [<json-args>] [--host <id>]" },
+      { name: "install", summary: "Run Cua's official installer on a machine (requires --yes)", usage: "bb hands install --yes [--host <id>]" },
+      { name: "update", summary: "Update Cua Driver to the newest release on its channel (requires --yes)", usage: "bb hands update --yes [--host <id>]" },
+      { name: "grant", summary: "Request macOS Accessibility and Screen Recording for CuaDriver.app", usage: "bb hands grant [--host <id>]" },
     ],
     async run(argv, ctx) {
       const json = argv.includes("--json");
@@ -794,7 +794,7 @@ export default async function plugin(bb: BbPluginApi) {
         if (command === "update") {
           const hostId = await targetHost();
           const status = await refreshStatus(hostId, true);
-          if (!status.installed) return { exitCode: 1, stderr: "Cua Driver is not installed on that machine; run `bb cua install --yes` first." };
+          if (!status.installed) return { exitCode: 1, stderr: "Cua Driver is not installed on that machine; run `bb hands install --yes` first." };
           if (status.updateAvailable !== true) {
             return {
               exitCode: 0,
@@ -827,7 +827,7 @@ export default async function plugin(bb: BbPluginApi) {
           }
           if (!state.running) await refreshStatus(hostId, true).catch(() => null);
           const summary = state.running
-            ? "Installer still running after 15 minutes; check `bb cua status` later."
+            ? "Installer still running after 15 minutes; check `bb hands status` later."
             : state.ok
               ? "Install finished."
               : "Install failed.";

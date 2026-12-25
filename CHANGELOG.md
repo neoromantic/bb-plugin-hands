@@ -1,5 +1,29 @@
 # Changelog
 
+Versions up to 0.4.0 were released as Computer Use (`cua-driver`). 0.1.0 and
+0.2.0 are by [Juan Bermudez](https://github.com/juanbermudez/bb-plugin-cua-driver),
+later ones come from [Sergey Petrov's fork](https://github.com/neoromantic/bb-plugin-cua-driver).
+
+## 0.5.0
+
+The plugin is now called **Hands**. It works as Computer Use 0.4.0 did; only
+names changed.
+
+- The plugin id is `hands` (was `cua-driver`), and the package is
+  `bb-plugin-hands`. BB sees a new plugin, so settings do not carry over.
+- The command is `bb hands` (was `bb cua`), and the agent skill is `hands` (was
+  `cua-computer-use`).
+- A new icon replaces the one derived from Cua's logo.
+- Unchanged: the `cua_*` tool names, the setting keys, and the routing values
+  (`cua`, `native`, `off`, `cua-everywhere`, `prefer-native`).
+
+To move from `cua-driver`, note your settings, run
+`bb plugin remove cua-driver`, install Hands, and set them again with
+`bb plugin config hands set <key> <value>` and `bb hands policy`. Do not keep
+both plugins: their tools have the same names, so agents would get only the old
+plugin's. See the
+[README](README.md#move-from-computer-use-cua-driver).
+
 ## 0.4.0
 
 Requires Cua Driver 0.86, which merged several desktop tools into others.
@@ -46,7 +70,7 @@ Requires Cua Driver 0.85, which replaced its typed browser tools.
 
 ## 0.2.0
 
-Validated live against Cua Driver 0.28.2 on macOS (see `docs/TASKS.md`, M2).
+Validated live against Cua Driver 0.28.2 on macOS.
 
 - Tool schemas now come from Cua Driver itself (`npm run sync:schemas`), and
   arguments are forwarded untouched. The hand-written 0.1.0 schemas had

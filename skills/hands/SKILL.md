@@ -1,9 +1,9 @@
 ---
-name: cua-computer-use
+name: hands
 description: Drive native desktop apps and browser windows on the thread's machine through the cua_* tools (Cua Driver). Use when the user asks to operate, automate, test, or inspect a real GUI application, or when a task's outcome lives in a window rather than in files or a shell.
 ---
 
-# Computer use with Cua Driver
+# Hands: computer use with Cua Driver
 
 The `cua_*` tools run on the machine that owns this thread's environment.
 They act in the background by default: no focus steal, no cursor hijack.

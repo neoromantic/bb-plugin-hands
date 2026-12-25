@@ -215,7 +215,7 @@ describe("parsePermissions / mapContent", () => {
   });
 });
 
-describe("cua host entry", () => {
+describe("hands host entry", () => {
   it("reports not installed without probing anything", async () => {
     const { entry, exec } = deps({ installed: false });
     const harness = experimental_createHostEntryHarness(entry);

@@ -67,7 +67,7 @@ describe("settings sections", () => {
       { id: "routing", title: "Routing mode" },
       { id: "provider-overrides", title: "Provider overrides" },
       { id: "driver-machines", title: "Cua Driver on your machines" },
-      { id: "about", title: "About Computer Use" },
+      { id: "about", title: "About Hands" },
     ]);
   });
 
@@ -400,7 +400,7 @@ describe("settings sections", () => {
     slot.lifecycle.unmount();
   });
 
-  it("credits and links to Cua from the Computer Use information card", async () => {
+  it("credits and links to Cua from the Hands information card", async () => {
     const app = await loadPluginApp(() => import("./app"));
     const section = app.settingsSections.find((candidate) => candidate.id === "about")!;
     const slot = renderSlot(section, {}, { rpc: {} });
