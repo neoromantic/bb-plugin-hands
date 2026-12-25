@@ -6,7 +6,12 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
-    include: ["src/**/*.test.ts", "*.test.ts", "*.test.tsx"],
-    environment: "node",
+    projects: [
+      {
+        extends: true,
+        test: { name: "node", include: ["src/**/*.test.ts", "*.test.ts"], environment: "node" },
+      },
+      { extends: true, test: { name: "app", include: ["*.test.tsx"], environment: "jsdom" } },
+    ],
   },
 });

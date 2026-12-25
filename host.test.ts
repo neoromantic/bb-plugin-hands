@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream";
 import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   candidateBinaryPaths,
   createCuaHostEntry,
@@ -8,7 +8,6 @@ import {
   parseDaemonGrants,
   parsePermissions,
   parseUpdateCheck,
-  type ExecResult,
 } from "./host.js";
 import type { McpChild } from "./src/mcp-client.js";
 
@@ -17,6 +16,7 @@ function fakeMcpServer(tools: Array<{ name: string; inputSchema: Record<string, 
   const stdout = new PassThrough();
   const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
   const listeners = new Map<string, (...args: unknown[]) => void>();
+  const state = { killed: false };
   stdin.on("data", (chunk: Buffer) => {
     for (const line of String(chunk).split("\n")) {
       if (line.trim().length === 0) continue;
@@ -55,16 +55,17 @@ function fakeMcpServer(tools: Array<{ name: string; inputSchema: Record<string, 
     stdin,
     stdout,
     stderr: null,
-    kill: vi.fn(() => {
+    kill() {
+      state.killed = true;
       listeners.get("exit")?.(0);
       return true;
-    }),
+    },
     once(event, listener) {
       listeners.set(event, listener);
       return this;
     },
   };
-  return { child, calls };
+  return { child, calls, state };
 }
 
 function deps(
@@ -76,14 +77,17 @@ function deps(
   const installed = overrides.installed ?? true;
   const daemonCommand = { current: "/Applications/CuaDriver.app/Contents/MacOS/cua-driver serve" };
   const server = overrides.server ?? fakeMcpServer([]);
-  const exec = vi.fn(async (_command: string, args: readonly string[]): Promise<ExecResult> => {
-    if (_command === "ps")
+  const executed: string[][] = [];
+  const spawnedMcp: string[][] = [];
+  const exec = async (command: string, args: readonly string[]) => {
+    executed.push([command, ...args]);
+    if (command === "ps")
       return {
         code: 0,
         stdout: `/usr/sbin/cfprefsd agent\n${daemonCommand.current}\n`,
         stderr: "",
       };
-    if (_command === "open") {
+    if (command === "open") {
       daemonCommand.current = `/Applications/CuaDriver.app/Contents/MacOS/cua-driver ${args.slice(args.indexOf("--args") + 1).join(" ")}`;
       return { code: 0, stdout: "", stderr: "" };
     }
@@ -101,6 +105,7 @@ function deps(
         stderr: "",
       };
     }
+    if (args.join(" ") === "permissions grant") return { code: 0, stdout: "", stderr: "" };
     if (args[0] === "permissions") {
       return {
         code: 0,
@@ -112,8 +117,7 @@ function deps(
       };
     }
     return { code: 1, stdout: "", stderr: "unknown" };
-  });
-  const spawnMcp = vi.fn(() => server.child);
+  };
   const written: Array<{ path: string; content: string }> = [];
   const processes: Array<{
     command: string;
@@ -124,14 +128,17 @@ function deps(
   return {
     entry: createCuaHostEntry({
       platform: "darwin",
-      env: { PATH: "/usr/bin", HOME: "/Users/test" },
-      homeDir: "/Users/test",
+      env: { PATH: "/usr/bin", HOME: "/Users/example" },
+      homeDir: "/Users/example",
       now: () => 1_000,
       sleep: async () => undefined,
       fileExists: async (path) =>
-        installedRef.current && path === "/Users/test/.local/bin/cua-driver",
+        installedRef.current && path === "/Users/example/.local/bin/cua-driver",
       exec,
-      spawnMcp,
+      spawnMcp: (command, args) => {
+        spawnedMcp.push([command, ...args]);
+        return server.child;
+      },
       fetchText: async (url) => `#!/bin/bash\necho installing from ${url}\n`,
       writeFile: async (path, content) => {
         written.push({ path, content });
@@ -143,8 +150,8 @@ function deps(
       },
       ...overrides,
     }),
-    exec,
-    spawnMcp,
+    executed,
+    spawnedMcp,
     server,
     written,
     processes,
@@ -173,7 +180,7 @@ function fakeProcess() {
   };
 }
 
-async function flush(): Promise<void> {
+async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
@@ -276,7 +283,7 @@ describe("parsePermissions / mapContent", () => {
 
 describe("hands host entry", () => {
   it("reports not installed without probing anything", async () => {
-    const { entry, exec } = deps({ installed: false });
+    const { entry, executed } = deps({ installed: false });
     const harness = experimental_createHostEntryHarness(entry);
     const status = await harness.experimental_call("status", { probeDaemon: true });
     expect(status).toMatchObject({
@@ -285,7 +292,7 @@ describe("hands host entry", () => {
       version: null,
       platform: "darwin",
     });
-    expect(exec).not.toHaveBeenCalled();
+    expect(executed).toEqual([]);
     await expect(
       harness.experimental_call("callTool", { name: "list_apps", arguments: {}, grants: [] }),
     ).rejects.toThrow(/not installed/);
@@ -298,7 +305,7 @@ describe("hands host entry", () => {
     const status = await harness.experimental_call("status", { probeDaemon: true });
     expect(status).toMatchObject({
       installed: true,
-      binaryPath: "/Users/test/.local/bin/cua-driver",
+      binaryPath: "/Users/example/.local/bin/cua-driver",
       version: "0.23.2",
       daemonRunning: true,
       permissions: { accessibility: true, screenRecording: false },
@@ -317,7 +324,7 @@ describe("hands host entry", () => {
       },
       { name: "list_apps", inputSchema: { type: "object", properties: {} } },
     ]);
-    const { entry, spawnMcp } = deps({ server });
+    const { entry, spawnedMcp } = deps({ server });
     const harness = experimental_createHostEntryHarness(entry);
 
     const first = await harness.experimental_call("callTool", {
@@ -342,11 +349,7 @@ describe("hands host entry", () => {
     });
     expect(failed.isError).toBe(true);
 
-    expect(spawnMcp).toHaveBeenCalledTimes(1);
-    expect(spawnMcp).toHaveBeenCalledWith("/Users/test/.local/bin/cua-driver", [
-      "mcp",
-      "--legacy-mcp",
-    ]);
+    expect(spawnedMcp).toEqual([["/Users/example/.local/bin/cua-driver", "mcp", "--legacy-mcp"]]);
     expect(server.calls).toEqual([
       { name: "click", arguments: { pid: 1, session: "bb-thr_1" } },
       { name: "list_apps", arguments: {} },
@@ -360,7 +363,7 @@ describe("hands host entry", () => {
     expect(status).toMatchObject({ connected: true, toolCount: 2, daemonRunning: null });
 
     expect(await harness.experimental_call("disconnect", null)).toEqual({ disconnected: true });
-    expect(server.child.kill).toHaveBeenCalled();
+    expect(server.state.killed).toBe(true);
     expect(harness.experimental_getRetainedWorkerLeaseCount()).toBe(0);
     await harness.experimental_dispose();
   });
@@ -421,36 +424,33 @@ describe("hands host entry", () => {
     const server = fakeMcpServer([
       { name: "list_apps", inputSchema: { type: "object", properties: {} } },
     ]);
-    const { entry, spawnMcp, exec, daemonCommand } = deps({ server });
+    const { entry, spawnedMcp, executed, daemonCommand } = deps({ server });
     const harness = experimental_createHostEntryHarness(entry);
 
     await harness.experimental_call("callTool", { name: "list_apps", arguments: {}, grants: [] });
-    expect(exec).not.toHaveBeenCalledWith("open", expect.anything(), expect.anything());
+    expect(executed.map(([command]) => command)).not.toContain("open");
 
     await harness.experimental_call("callTool", {
       name: "list_apps",
       arguments: {},
       grants: ["existing-profile"],
     });
-    expect(exec).toHaveBeenCalledWith(
-      "/Users/test/.local/bin/cua-driver",
-      ["stop"],
-      expect.any(Number),
-    );
-    expect(exec).toHaveBeenCalledWith(
+    expect(executed).toContainEqual(["/Users/example/.local/bin/cua-driver", "stop"]);
+    expect(executed).toContainEqual([
       "open",
-      ["-n", "-g", "-a", "CuaDriver", "--args", "serve", "--grant", "existing-profile"],
-      expect.any(Number),
-    );
-    expect(daemonCommand.current).toContain("serve --grant existing-profile");
-    expect(spawnMcp).toHaveBeenCalledTimes(2);
-    expect(spawnMcp).toHaveBeenNthCalledWith(1, "/Users/test/.local/bin/cua-driver", [
-      "mcp",
-      "--legacy-mcp",
+      "-n",
+      "-g",
+      "-a",
+      "CuaDriver",
+      "--args",
+      "serve",
+      "--grant",
+      "existing-profile",
     ]);
-    expect(spawnMcp).toHaveBeenNthCalledWith(2, "/Users/test/.local/bin/cua-driver", [
-      "mcp",
-      "--legacy-mcp",
+    expect(daemonCommand.current).toContain("serve --grant existing-profile");
+    expect(spawnedMcp).toEqual([
+      ["/Users/example/.local/bin/cua-driver", "mcp", "--legacy-mcp"],
+      ["/Users/example/.local/bin/cua-driver", "mcp", "--legacy-mcp"],
     ]);
     await harness.experimental_dispose();
   });
@@ -459,7 +459,7 @@ describe("hands host entry", () => {
     const server = fakeMcpServer([
       { name: "list_apps", inputSchema: { type: "object", properties: {} } },
     ]);
-    const { entry, exec, daemonCommand } = deps({ server });
+    const { entry, executed, daemonCommand } = deps({ server });
     daemonCommand.current =
       "/Applications/CuaDriver.app/Contents/MacOS/cua-driver serve --grant existing-profile";
     const harness = experimental_createHostEntryHarness(entry);
@@ -468,8 +468,8 @@ describe("hands host entry", () => {
       arguments: {},
       grants: ["existing-profile"],
     });
-    expect(exec).not.toHaveBeenCalledWith("open", expect.anything(), expect.anything());
-    expect(exec).not.toHaveBeenCalledWith(expect.any(String), ["stop"], expect.any(Number));
+    expect(executed.map(([command]) => command)).not.toContain("open");
+    expect(executed.map(([, subcommand]) => subcommand)).not.toContain("stop");
     await harness.experimental_dispose();
   });
 
@@ -479,7 +479,7 @@ describe("hands host entry", () => {
     await harness.experimental_call("install", null);
     await flush();
     expect(processes[0]).toMatchObject({
-      command: "/Users/test/.local/bin/cua-driver",
+      command: "/Users/example/.local/bin/cua-driver",
       args: ["stop"],
     });
     processes[0]!.child.exit(0);
@@ -515,17 +515,16 @@ describe("hands host entry", () => {
   });
 
   it("requests macOS permissions through the installed binary", async () => {
-    const { entry, exec } = deps({});
-    exec.mockImplementationOnce(async () => ({ code: 0, stdout: "", stderr: "" }));
+    const { entry, executed } = deps({});
     const harness = experimental_createHostEntryHarness(entry);
     const result = await harness.experimental_call("grantPermissions", null);
     expect(result.ok).toBe(true);
     expect(result.output).toMatch(/Approve the macOS prompts/);
-    expect(exec).toHaveBeenCalledWith(
-      "/Users/test/.local/bin/cua-driver",
-      ["permissions", "grant"],
-      expect.any(Number),
-    );
+    expect(executed).toContainEqual([
+      "/Users/example/.local/bin/cua-driver",
+      "permissions",
+      "grant",
+    ]);
     await harness.experimental_dispose();
   });
 });

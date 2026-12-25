@@ -76,3 +76,11 @@ no-unused-expressions = ["error", { allowShortCircuit = false, allowTernary = fa
 "landmines-structure/test-file-names" = "error"
 "landmines-types/no-explicit-return-types" = "error"
 # /devkit:lint
+
+[[lint.overrides]]
+files = ["components/ui/**"]
+rules = { "landmines-style/no-comments" = "off" }
+
+[[lint.overrides]]
+files = ["app.test.tsx"]
+rules = { "landmines-testing/no-test-doubles" = "off" }

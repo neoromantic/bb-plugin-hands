@@ -8,7 +8,7 @@ import {
 } from "./catalog.js";
 import { UPSTREAM_SCHEMAS } from "./upstream-schemas.generated.js";
 
-function propertyNames(schema: Record<string, unknown>): string[] {
+function propertyNames(schema: Record<string, unknown>) {
   const properties = schema.properties;
   return typeof properties === "object" && properties !== null
     ? Object.keys(properties).sort()
@@ -16,21 +16,17 @@ function propertyNames(schema: Record<string, unknown>): string[] {
 }
 
 describe("catalog", () => {
-  it("advertises Cua Driver's own schema for every upstream tool, without the plugin-owned session", () => {
-    for (const entry of CATALOG) {
-      if (entry.upstream === null) continue;
-      const upstream = UPSTREAM_SCHEMAS[entry.upstream];
-      expect(upstream, entry.name).toBeDefined();
-      expect(propertyNames(entry.inputSchema), entry.name).toEqual(
-        propertyNames(upstream!).filter((name) => name !== "session"),
+  it.each(CATALOG.flatMap((entry) => (entry.upstream === null ? [] : [[entry.upstream, entry]])))(
+    "advertises Cua Driver's own %s schema without the plugin-owned session",
+    (upstream, entry) => {
+      expect(propertyNames(entry.inputSchema)).toEqual(
+        propertyNames(UPSTREAM_SCHEMAS[upstream]!).filter((name) => name !== "session"),
       );
-      expect((entry.inputSchema.required as string[] | undefined) ?? [], entry.name).not.toContain(
-        "session",
-      );
-      expect(entry.inputSchema.type, entry.name).toBe("object");
-      expect(entry.parameters, entry.name).toBeNull();
-    }
-  });
+      expect((entry.inputSchema.required as string[] | undefined) ?? []).not.toContain("session");
+      expect(entry.inputSchema.type).toBe("object");
+      expect(entry.parameters).toBeNull();
+    },
+  );
 
   it("keeps the rest of a required list when the upstream tool also requires session", () => {
     const upstream = {
@@ -45,20 +41,21 @@ describe("catalog", () => {
     });
   });
 
-  it("validates only the plugin's own meta tools", () => {
-    for (const name of ["cua_call", "cua_describe", "cua_status"]) {
-      const entry = CATALOG_BY_NAME.get(name);
-      expect(entry?.parameters, name).not.toBeNull();
-      expect(entry?.inputSchema.type, name).toBe("object");
-    }
+  it.each(["cua_call", "cua_describe", "cua_status"])("validates the plugin's own %s", (name) => {
+    const entry = CATALOG_BY_NAME.get(name);
+    expect(entry?.parameters).not.toBeNull();
+    expect(entry?.inputSchema.type).toBe("object");
   });
 
   it("uses unique cua_-prefixed names and upstream names without the prefix", () => {
     const names = CATALOG.map((entry) => entry.name);
     expect(new Set(names).size).toBe(names.length);
+    const forwarding = CATALOG.filter((entry) => entry.upstream !== null);
+    expect(forwarding.map((entry) => entry.name)).toEqual(
+      forwarding.map((entry) => `cua_${entry.upstream}`),
+    );
     for (const entry of CATALOG) {
       expect(entry.name.startsWith("cua_")).toBe(true);
-      if (entry.upstream !== null) expect(entry.name).toBe(`cua_${entry.upstream}`);
       expect(entry.labels.pending.length).toBeLessThanOrEqual(80);
       expect(entry.labels.completed.length).toBeLessThanOrEqual(80);
     }

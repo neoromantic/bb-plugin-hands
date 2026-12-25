@@ -21,12 +21,10 @@ function context(providerId: string, hostId = "host_1") {
   };
 }
 
-function structured(result: PluginAgentToolResult): {
-  content: Array<{ type: string; text?: string }>;
-  isError?: boolean;
-} {
+function structured(result: PluginAgentToolResult) {
   if (typeof result === "string") throw new Error(`expected structured result, got ${result}`);
-  return result;
+  const view: { content: Array<{ type: string; text?: string }>; isError?: boolean } = result;
+  return view;
 }
 
 interface StateView {
@@ -34,11 +32,11 @@ interface StateView {
   hosts: Array<{ id: string; driver: { installed: boolean } | null }>;
 }
 
-function names(configuration: { tools: Array<{ name: string }> }): string[] {
+function names(configuration: { tools: Array<{ name: string }> }) {
   return configuration.tools.map((tool) => tool.name);
 }
 
-function readyStatus(overrides: Partial<DriverStatus> = {}): DriverStatus {
+function readyStatus(overrides: Partial<DriverStatus> = {}) {
   return {
     platform: "darwin",
     installed: true,
@@ -53,7 +51,7 @@ function readyStatus(overrides: Partial<DriverStatus> = {}): DriverStatus {
     error: null,
     checkedAt: new Date().toISOString(),
     ...overrides,
-  };
+  } satisfies DriverStatus;
 }
 
 async function load(
@@ -61,7 +59,6 @@ async function load(
     settings?: Record<string, string | boolean>;
     status?: DriverStatus;
     toolResult?: ToolCallResult;
-    /** Consumed in order before falling back to toolResult. */
     toolResults?: ToolCallResult[];
     tools?: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
   } = {},
@@ -459,7 +456,6 @@ describe("hands server", () => {
     });
     await harness.behavior.callAgentTool("cua_click", { pid: 4 });
     expect(hostCalls.some((entry) => entry.method === "listTools")).toBe(true);
-    // The machine's tools/list is read in the background after the first call.
     await vi.waitFor(async () => {
       const configuration = await harness.behavior.resolveAgentConfiguration(
         context("claude-code", "host_9"),

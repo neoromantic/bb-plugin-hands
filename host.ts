@@ -7,6 +7,7 @@ import {
   experimental_defineHostEntry,
   type ExperimentalHostWorkerLease,
 } from "@get-bb/plugin-sdk/host";
+import { version } from "./package.json";
 import {
   IDLE_INSTALL_STATE,
   hostContract,
@@ -15,12 +16,10 @@ import {
   type DriverGrant,
   type DriverStatus,
   type InstallState,
-  type ToolCallResult,
   type ToolContentPart,
 } from "./src/contract.js";
 import { McpStdioClient, type McpChild, type McpContentPart } from "./src/mcp-client.js";
 
-export const PLUGIN_VERSION = "0.5.0";
 const BINARY_CACHE_MS = 60_000;
 const PROBE_TIMEOUT_MS = 8_000;
 const GRANT_TIMEOUT_MS = 120_000;
@@ -67,9 +66,7 @@ interface InstallContext {
   lifecycle: { signal: AbortSignal };
 }
 
-export function candidateBinaryPaths(
-  deps: Pick<HostDependencies, "platform" | "env" | "homeDir">,
-): string[] {
+export function candidateBinaryPaths(deps: Pick<HostDependencies, "platform" | "env" | "homeDir">) {
   const isWindows = deps.platform === "win32";
   const path = isWindows ? win32 : posix;
   const executable = isWindows ? "cua-driver.exe" : "cua-driver";
@@ -91,11 +88,15 @@ export function candidateBinaryPaths(
   return [...new Set(candidates)];
 }
 
-function normalizePlatform(platform: NodeJS.Platform): DriverStatus["platform"] {
+function normalizePlatform(platform: NodeJS.Platform) {
   return platform === "darwin" || platform === "linux" || platform === "win32" ? platform : "other";
 }
 
-function findBoolean(value: unknown, keyPattern: RegExp, depth = 0): boolean | null {
+const findBoolean: (value: unknown, keyPattern: RegExp, depth?: number) => boolean | null = (
+  value,
+  keyPattern,
+  depth = 0,
+) => {
   if (depth > 4 || typeof value !== "object" || value === null) return null;
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (keyPattern.test(key)) {
@@ -115,9 +116,13 @@ function findBoolean(value: unknown, keyPattern: RegExp, depth = 0): boolean | n
     if (nested !== null) return nested;
   }
   return null;
-}
+};
 
-function findString(value: unknown, keyPattern: RegExp, depth = 0): string | null {
+const findString: (value: unknown, keyPattern: RegExp, depth?: number) => string | null = (
+  value,
+  keyPattern,
+  depth = 0,
+) => {
   if (depth > 4 || typeof value !== "object" || value === null) return null;
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (keyPattern.test(key) && typeof entry === "string") return entry;
@@ -127,9 +132,9 @@ function findString(value: unknown, keyPattern: RegExp, depth = 0): string | nul
     if (nested !== null) return nested;
   }
   return null;
-}
+};
 
-export function parsePermissions(stdout: string): DriverStatus["permissions"] {
+export function parsePermissions(stdout: string) {
   try {
     const parsed: unknown = JSON.parse(stdout);
     return {
@@ -143,10 +148,7 @@ export function parsePermissions(stdout: string): DriverStatus["permissions"] {
 }
 
 /** Reads `cua-driver check-update --json`; unknown shapes report nothing rather than guess. */
-export function parseUpdateCheck(stdout: string): {
-  latestVersion: string | null;
-  updateAvailable: boolean | null;
-} {
+export function parseUpdateCheck(stdout: string) {
   try {
     const parsed: unknown = JSON.parse(stdout);
     if (typeof parsed !== "object" || parsed === null)
@@ -167,7 +169,7 @@ export function parseUpdateCheck(stdout: string): {
  * command line (`ps -axo command=`); null when no daemon is running. Grants
  * belong to the daemon: `cua-driver mcp --grant` is refused while one listens.
  */
-export function parseDaemonGrants(psOutput: string): string[] | null {
+export function parseDaemonGrants(psOutput: string) {
   const line = psOutput.split("\n").find((entry) => /cua-driver\s+serve(\s|$)/.test(entry));
   if (line === undefined) return null;
   return [...line.matchAll(/--grant(?:=|\s+)(\S+)/g)]
@@ -176,7 +178,7 @@ export function parseDaemonGrants(psOutput: string): string[] | null {
     .sort();
 }
 
-export function mapContent(parts: McpContentPart[], structured: unknown): ToolContentPart[] {
+export function mapContent(parts: McpContentPart[], structured: unknown) {
   const mapped: ToolContentPart[] = [];
   for (const part of parts) {
     if (part.type === "text" && typeof part.text === "string") {
@@ -215,7 +217,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
   let emitInstall: ((state: InstallState) => void) | null = null;
   let installState: InstallState = { ...IDLE_INSTALL_STATE, tail: [] };
 
-  async function resolveBinary(): Promise<string | null> {
+  async function resolveBinary() {
     if (binaryCache !== null && deps.now() - binaryCache.at < BINARY_CACHE_MS) {
       return binaryCache.path;
     }
@@ -230,17 +232,17 @@ export function createCuaHostEntry(deps: HostDependencies) {
     return found;
   }
 
-  function clearIdleTimer(): void {
+  function clearIdleTimer() {
     if (idleTimer !== null) clearTimeout(idleTimer);
     idleTimer = null;
   }
 
-  function armIdleTimer(): void {
+  function armIdleTimer() {
     clearIdleTimer();
     idleTimer = setTimeout(() => disconnect("idle timeout"), idleDisconnectMs);
   }
 
-  function disconnect(reason: string): boolean {
+  function disconnect(reason: string) {
     clearIdleTimer();
     const active = client;
     client = null;
@@ -254,12 +256,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
     return true;
   }
 
-  /**
-   * Makes sure the daemon carries every requested grant, restarting it with
-   * them on macOS. Never removes a grant: someone else may have started the
-   * daemon that way for another client.
-   */
-  async function ensureDaemonGrants(binary: string, grants: readonly DriverGrant[]): Promise<void> {
+  async function ensureDaemonGrants(binary: string, grants: readonly DriverGrant[]) {
     if (grants.length === 0) return;
     const listing = await deps.exec("ps", ["-axo", "command="], PROBE_TIMEOUT_MS);
     const current = listing.code === 0 ? parseDaemonGrants(listing.stdout) : null;
@@ -273,7 +270,6 @@ export function createCuaHostEntry(deps: HostDependencies) {
       );
     }
     if (current !== null) await deps.exec(binary, ["stop"], PROBE_TIMEOUT_MS);
-    // LaunchServices, so the daemon keeps CuaDriver.app's own macOS permissions.
     await deps.exec(
       "open",
       ["-n", "-g", "-a", "CuaDriver", "--args", "serve", ...flags],
@@ -293,9 +289,8 @@ export function createCuaHostEntry(deps: HostDependencies) {
   async function connect(
     context: { experimental_retainWorker(): ExperimentalHostWorkerLease },
     grants: readonly DriverGrant[],
-  ): Promise<McpStdioClient> {
+  ) {
     const wanted = [...grants].sort().join(",");
-    // A newly required grant means restarting the daemon, which drops this connection.
     if (client !== null && !client.isClosed && connectedArgs !== wanted && grants.length > 0) {
       disconnect("driver grants changed");
     }
@@ -312,8 +307,6 @@ export function createCuaHostEntry(deps: HostDependencies) {
         );
       }
       await ensureDaemonGrants(binary, grants);
-      // The full registry: the default compact server keeps the selected app and
-      // browser per connection, and every thread on this machine shares this one.
       const child = deps.spawnMcp(binary, ["mcp", "--legacy-mcp"]);
       const next = new McpStdioClient(child);
       next.onClose((reason) => {
@@ -328,7 +321,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
         }
       });
       try {
-        await next.initialize("bb-plugin-hands", PLUGIN_VERSION);
+        await next.initialize("bb-plugin-hands", version);
         tools = await next.listTools();
       } catch (error) {
         const stderr = next.recentStderr;
@@ -337,6 +330,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
           `cua-driver mcp did not start: ${error instanceof Error ? error.message : String(error)}${
             stderr.length > 0 ? `\n${stderr}` : ""
           }`,
+          { cause: error },
         );
       }
       client = next;
@@ -353,13 +347,13 @@ export function createCuaHostEntry(deps: HostDependencies) {
     }
   }
 
-  function bindLifecycle(signal: AbortSignal): void {
+  function bindLifecycle(signal: AbortSignal) {
     if (lifecycleBound) return;
     lifecycleBound = true;
     signal.addEventListener("abort", () => disconnect("worker disposed"), { once: true });
   }
 
-  async function probeStatus(probeDaemon: boolean): Promise<DriverStatus> {
+  async function probeStatus(probeDaemon: boolean) {
     const platform = normalizePlatform(deps.platform);
     const checkedAt = new Date(deps.now()).toISOString();
     const binary = await resolveBinary();
@@ -381,7 +375,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
     const errors: string[] = [];
     const version = await deps
       .exec(binary, ["--version"], PROBE_TIMEOUT_MS)
-      .catch((error: unknown): ExecResult => ({
+      .catch((error: unknown) => ({
         code: null,
         stdout: "",
         stderr: error instanceof Error ? error.message : String(error),
@@ -394,18 +388,17 @@ export function createCuaHostEntry(deps: HostDependencies) {
     if (probeDaemon) {
       const status = await deps
         .exec(binary, ["status"], PROBE_TIMEOUT_MS)
-        .catch((): ExecResult => ({ code: null, stdout: "", stderr: "" }));
+        .catch(() => ({ code: null, stdout: "", stderr: "" }));
       base.daemonRunning = status.code === 0;
-      // cua-driver caches this answer on disk for 20 hours, so probing often is cheap.
       const update = await deps
         .exec(binary, ["check-update", "--json"], PROBE_TIMEOUT_MS)
-        .catch((): ExecResult => ({ code: null, stdout: "", stderr: "" }));
+        .catch(() => ({ code: null, stdout: "", stderr: "" }));
       if (update.code === 0) Object.assign(base, parseUpdateCheck(update.stdout));
     }
     if (platform === "darwin") {
       const permissions = await deps
         .exec(binary, ["permissions", "status", "--json"], PROBE_TIMEOUT_MS)
-        .catch((): ExecResult => ({ code: null, stdout: "", stderr: "" }));
+        .catch(() => ({ code: null, stdout: "", stderr: "" }));
       base.permissions =
         permissions.code === 0
           ? parsePermissions(permissions.stdout)
@@ -415,14 +408,14 @@ export function createCuaHostEntry(deps: HostDependencies) {
     return base;
   }
 
-  function pushInstallLine(line: string, step?: string): void {
+  function pushInstallLine(line: string, step?: string) {
     const tail = [...installState.tail, line].slice(-INSTALL_TAIL_LINES);
     installState = { ...installState, tail, ...(step === undefined ? {} : { step }) };
     emitInstall?.(installState);
   }
 
-  function runStep(command: string, args: readonly string[], step: string): Promise<number | null> {
-    return new Promise((resolve, reject) => {
+  function runStep(command: string, args: readonly string[], step: string) {
+    return new Promise<number | null>((resolve, reject) => {
       pushInstallLine(`$ ${[command, ...args].join(" ")}`, step);
       let child: ProcessChild;
       try {
@@ -444,13 +437,12 @@ export function createCuaHostEntry(deps: HostDependencies) {
     });
   }
 
-  async function runInstall(context: InstallContext): Promise<void> {
+  async function runInstall(context: InstallContext) {
     const installLease = context.experimental_retainWorker();
     const isWindows = deps.platform === "win32";
     try {
       const existing = await resolveBinary();
       if (existing !== null) {
-        // Updating in place: release the old binary before the installer replaces it.
         disconnect("updating cua-driver");
         await runStep(existing, ["stop"], "stop-service").catch(() => null);
       }
@@ -512,7 +504,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
     }
   }
 
-  function startInstall(context: InstallContext): InstallState {
+  function startInstall(context: InstallContext) {
     if (installState.running) return installState;
     if (normalizePlatform(deps.platform) === "other") {
       throw new Error(`Cua Driver has no installer for platform ${deps.platform}.`);
@@ -531,7 +523,7 @@ export function createCuaHostEntry(deps: HostDependencies) {
     return installState;
   }
 
-  function acceptsSession(name: string): boolean {
+  function acceptsSession(name: string) {
     const descriptor = tools.find((entry) => entry.name === name);
     if (descriptor === undefined) return true;
     const properties = descriptor.inputSchema.properties;
@@ -582,14 +574,12 @@ export function createCuaHostEntry(deps: HostDependencies) {
         await connect(context, input.grants);
         return { tools };
       },
-      async callTool(input, context): Promise<ToolCallResult> {
+      async callTool(input, context) {
         bindLifecycle(context.lifecycle.signal);
         emitConnection ??= (connected, reason) => {
           void context.experimental_emitSignal("connectionChanged", { connected, reason });
         };
         const active = await connect(context, input.grants);
-        // Threads share this connection, so a session named in the arguments
-        // could be another thread's. Only the calling thread's label is sent.
         const { session: _ignored, ...args } = input.arguments;
         if (input.session !== undefined && acceptsSession(input.name)) {
           args.session = input.session;
@@ -612,12 +602,8 @@ export function createCuaHostEntry(deps: HostDependencies) {
   });
 }
 
-function execCommand(
-  command: string,
-  args: readonly string[],
-  timeoutMs: number,
-): Promise<ExecResult> {
-  return new Promise((resolve) => {
+function execCommand(command: string, args: readonly string[], timeoutMs: number) {
+  return new Promise<ExecResult>((resolve) => {
     execFile(
       command,
       [...args],

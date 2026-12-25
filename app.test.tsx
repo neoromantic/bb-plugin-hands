@@ -1,10 +1,7 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 
-// Radix tooltips position through floating-ui, which observes element size;
-// jsdom has no ResizeObserver, so give it an inert one.
 class ResizeObserverStub {
   observe() {}
   unobserve() {}

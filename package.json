@@ -77,7 +77,7 @@
     "lint": "bun lint --no-script --threads=4 --deny-warnings",
     "check:knip": "bun --bun knip",
     "test": "vitest run",
-    "test:live": "CUA_LIVE=1 vitest run live.test.ts",
+    "test:live": "CUA_LIVE=1 vitest run --testTimeout=120000 --hookTimeout=30000 live.test.ts",
     "sync:schemas": "bun scripts/sync-upstream-schemas.mjs"
   },
   "packageExtensions": {

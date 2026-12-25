@@ -1,34 +1,24 @@
-/**
- * Live end-to-end checks against the Cua Driver installed on this machine.
- * They run the plugin's own server code in the SDK's fake bb host, wired to its
- * real host entry, so every call takes the same path a bb thread's would:
- * agent tool → server → host RPC → `cua-driver mcp --legacy-mcp` → the daemon.
- *
- * Skipped unless CUA_LIVE=1. They drive real apps in the background:
- *   CUA_LIVE=1 bunx vitest run live.test.ts
- * The browser check opens its own Chrome with a throwaway profile.
- */
 import { mkdtempSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFakePluginHost, makeThreadResponse } from "@get-bb/plugin-sdk/testing";
 import type { PluginAgentToolResult } from "@get-bb/plugin-sdk";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import hostEntry from "./host.js";
 import plugin from "./server.js";
 
 const LIVE = process.env.CUA_LIVE === "1";
+const UNTIL_READY = { interval: 300, timeout: 20_000 };
 
 type Json = Record<string, unknown>;
 
-function textOf(result: PluginAgentToolResult): string {
+function textOf(result: PluginAgentToolResult) {
   if (typeof result === "string") return result;
   return result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 }
 
-/** The host appends Cua Driver's structuredContent as a trailing JSON text block. */
-function structuredOf(result: PluginAgentToolResult): Json {
+function structuredOf(result: PluginAgentToolResult) {
   const text = textOf(result);
   const marker = text.lastIndexOf("structuredContent:\n");
   if (marker < 0) return {};
@@ -42,7 +32,7 @@ function structuredOf(result: PluginAgentToolResult): Json {
 const disposers: Array<() => Promise<void> | void> = [];
 afterAll(async () => {
   for (const dispose of disposers.reverse()) await dispose();
-}, 30_000);
+});
 
 async function livePlugin(settings: Record<string, string | boolean> = {}) {
   const controller = new AbortController();
@@ -100,7 +90,6 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
       windowId = (windows.windows as Array<{ window_id: number }>)[0]!.window_id;
     }
     try {
-      // The clear key reads "All Clear" on a zero display and "Clear" otherwise.
       const keys: Array<[string, RegExp]> = [
         ["Clear", /^(all )?clear$/i],
         ["6", /^6$/],
@@ -109,11 +98,7 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
         ["Equals", /^equals$/i],
       ];
       for (const [query, pattern] of keys) {
-        // A freshly launched app can refuse AX presses for a moment (-25204,
-        // "cannot complete"); re-snapshot and retry as Cua's agent loop advises.
-        let clickedText = "";
-        let pressed = false;
-        for (let attempt = 0; attempt < 10 && !pressed; attempt += 1) {
+        await vi.waitFor(async () => {
           const state = structuredOf(
             await call("cua_get_window_state", {
               pid,
@@ -133,25 +118,22 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
               pattern.test(value ?? ""),
             ),
           );
-          if (target !== undefined) {
-            const clicked = await call("cua_click", {
-              pid,
-              window_id: windowId,
-              element_token: target.element_token,
-            });
-            clickedText = textOf(clicked);
-            pressed = typeof clicked === "string" || !clicked.isError;
-          }
-          if (!pressed) await new Promise((resolve) => setTimeout(resolve, 300));
-        }
-        expect(pressed, `click ${query}: ${clickedText.slice(0, 300)}`).toBe(true);
+          if (target === undefined) throw new Error(`no ${query} button yet`);
+          const clicked = await call("cua_click", {
+            pid,
+            window_id: windowId,
+            element_token: target.element_token,
+          });
+          if (typeof clicked !== "string" && clicked.isError)
+            throw new Error(`click ${query}: ${textOf(clicked).slice(0, 300)}`);
+        }, UNTIL_READY);
       }
       const final = await call("cua_get_window_state", { pid, window_id: windowId });
       expect(textOf(final)).toMatch(/\b42\b/);
     } finally {
       await call("cua_call", { tool: "kill_app", arguments: { pid } });
     }
-  }, 120_000);
+  });
 
   it("fills in and submits a page in a separate browser", async () => {
     const server: Server = createServer((_request, response) => {
@@ -164,7 +146,6 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
     disposers.push(
       () =>
         new Promise<void>((resolve) => {
-          // Chrome keeps its connection alive; close it so the server can stop.
           server.closeAllConnections();
           server.close(() => resolve());
         }),
@@ -177,23 +158,22 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
       allow_launch: true,
       profile: { mode: "isolated_new" },
     });
+    expect(structuredOf(prepared)).toMatchObject({ prepared_pid: expect.any(Number) });
     const pid = structuredOf(prepared).prepared_pid as number;
-    expect(pid, textOf(prepared)).toBeGreaterThan(0);
 
-    let bound: Json = {};
-    for (let attempt = 0; attempt < 20 && bound.status !== "ok"; attempt += 1) {
+    const bound = await vi.waitFor(async () => {
       const windows = structuredOf(await call("cua_list_windows", { pid })).windows as Array<{
         window_id: number;
         layer: number;
       }>;
       const window = windows.find((entry) => entry.layer === 0);
-      if (window !== undefined)
-        bound = structuredOf(
-          await call("cua_get_browser_state", { pid, window_id: window.window_id }),
-        );
-      if (bound.status !== "ok") await new Promise((resolve) => setTimeout(resolve, 300));
-    }
-    expect(bound.status, JSON.stringify(bound)).toBe("ok");
+      if (window === undefined) throw new Error("no browser window yet");
+      const state = structuredOf(
+        await call("cua_get_browser_state", { pid, window_id: window.window_id }),
+      );
+      expect(state).toMatchObject({ status: "ok" });
+      return state;
+    }, UNTIL_READY);
     const target_id = bound.target_id as string;
     const tab_id = (bound.tabs as Array<{ tab_id: string }>)[0]!.tab_id;
     await call("cua_browser_cdp", { target_id, tab_id, method: "Page.navigate", params: { url } });
@@ -211,5 +191,5 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
       params: { expression, awaitPromise: true, returnByValue: true },
     });
     expect(textOf(saved)).toContain("Saved Lima");
-  }, 120_000);
+  });
 });

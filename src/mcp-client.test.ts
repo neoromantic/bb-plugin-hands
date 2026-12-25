@@ -37,7 +37,7 @@ function fakeChild() {
   };
 }
 
-async function flush(): Promise<void> {
+async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 5));
 }
 

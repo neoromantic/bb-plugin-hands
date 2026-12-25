@@ -54,20 +54,20 @@ export class McpStdioClient {
     );
   }
 
-  get isClosed(): boolean {
+  get isClosed() {
     return this.closed;
   }
 
-  get recentStderr(): string {
+  get recentStderr() {
     return this.stderrTail.trim();
   }
 
-  onClose(listener: (reason: string) => void): () => void {
+  onClose(listener: (reason: string) => void) {
     this.closeListeners.add(listener);
     return () => this.closeListeners.delete(listener);
   }
 
-  async initialize(clientName: string, clientVersion: string): Promise<void> {
+  async initialize(clientName: string, clientVersion: string) {
     await this.request("initialize", {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
@@ -76,7 +76,7 @@ export class McpStdioClient {
     this.notify("notifications/initialized", {});
   }
 
-  async listTools(): Promise<McpToolDescriptor[]> {
+  async listTools() {
     const tools: McpToolDescriptor[] = [];
     let cursor: string | undefined;
     do {
@@ -103,11 +103,7 @@ export class McpStdioClient {
     return tools;
   }
 
-  async callTool(
-    name: string,
-    args: Record<string, unknown>,
-    signal?: AbortSignal,
-  ): Promise<McpToolCallResult> {
+  async callTool(name: string, args: Record<string, unknown>, signal?: AbortSignal) {
     const result = (await this.request("tools/call", { name, arguments: args }, signal)) as {
       content?: unknown;
       isError?: unknown;
@@ -128,19 +124,19 @@ export class McpStdioClient {
     };
   }
 
-  close(reason = "closed by client"): void {
+  close(reason = "closed by client") {
     if (this.closed) return;
     this.child.kill("SIGTERM");
     this.handleClose(reason);
   }
 
-  private request(method: string, params: unknown, signal?: AbortSignal): Promise<unknown> {
+  private request(method: string, params: unknown, signal?: AbortSignal) {
     if (this.closed) {
       return Promise.reject(new Error(`MCP transport closed: ${this.closeReason ?? "unknown"}`));
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const onAbort = (): void => {
+      const onAbort = () => {
         this.pending.delete(id);
         reject(new Error("tool call aborted"));
       };
@@ -163,15 +159,15 @@ export class McpStdioClient {
     });
   }
 
-  private notify(method: string, params: unknown): void {
+  private notify(method: string, params: unknown) {
     this.write({ jsonrpc: "2.0", method, params });
   }
 
-  private write(message: unknown): void {
+  private write(message: unknown) {
     this.child.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
-  private handleLine(line: string): void {
+  private handleLine(line: string) {
     const trimmed = line.trim();
     if (trimmed.length === 0) return;
     let message: { id?: unknown; result?: unknown; error?: unknown };
@@ -196,7 +192,7 @@ export class McpStdioClient {
     pending.resolve(message.result);
   }
 
-  private handleClose(reason: string): void {
+  private handleClose(reason: string) {
     if (this.closed) return;
     this.closed = true;
     this.closeReason = reason;

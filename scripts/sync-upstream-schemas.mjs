@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Regenerates src/upstream-schemas.generated.ts from the cua-driver installed on
- * this machine, by asking its MCP server for tools/list. Run after updating
- * cua-driver (`bun run sync:schemas`), then review the diff: it is the exact
- * change in what agents will be able to send.
- *
- * Property descriptions are cut to their first sentence: every schema is in
- * every agent session's prompt, and the full upstream prose runs to pages.
- */
 import { execFileSync, spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,8 +7,6 @@ import { fileURLToPath } from "node:url";
 
 const DESCRIPTION_LIMIT = 200;
 const binary = process.env.CUA_DRIVER_BIN ?? "cua-driver";
-// `CUA_DRIVER_MCP_ARGS=--direct` reads a binary that is not the installed one
-// without going through the running service.
 const mcpArgs = ["--legacy-mcp", ...(process.env.CUA_DRIVER_MCP_ARGS?.split(" ") ?? [])];
 const outputPath = join(
   dirname(fileURLToPath(import.meta.url)),

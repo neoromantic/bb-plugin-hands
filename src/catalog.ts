@@ -30,9 +30,7 @@ export interface CatalogEntry {
 }
 
 /** Cua Driver's schema as agents should see it: without the arguments the plugin owns. */
-export function advertisedSchema(
-  schema: Readonly<Record<string, unknown>>,
-): Record<string, unknown> {
+export function advertisedSchema(schema: Readonly<Record<string, unknown>>) {
   const properties =
     typeof schema.properties === "object" && schema.properties !== null
       ? { ...(schema.properties as Record<string, unknown>) }
@@ -49,16 +47,15 @@ export function advertisedSchema(
   return next;
 }
 
-/** bb's cap on a schema that configure() returns for one tool. */
 const SCHEMA_OVERRIDE_MAX_BYTES = 128 * 1024;
 
-function hasReference(value: unknown): boolean {
+const hasReference: (value: unknown) => boolean = (value) => {
   if (Array.isArray(value)) return value.some(hasReference);
   if (value === null || typeof value !== "object") return false;
   return Object.entries(value).some(
     ([key, child]) => key === "$ref" || key === "$dynamicRef" || hasReference(child),
   );
-}
+};
 
 /**
  * A machine's live schema as a per-session override, or null to keep the
@@ -67,9 +64,7 @@ function hasReference(value: unknown): boolean {
  * for that session, so anything doubtful falls back. Arguments are forwarded
  * untouched either way.
  */
-export function overridableSchema(
-  schema: Readonly<Record<string, unknown>>,
-): Record<string, unknown> | null {
+export function overridableSchema(schema: Readonly<Record<string, unknown>>) {
   const advertised = advertisedSchema(schema);
   if (hasReference(advertised)) return null;
   const bytes = new TextEncoder().encode(JSON.stringify(advertised)).byteLength;
@@ -81,7 +76,7 @@ function tool(
   group: ToolGroup,
   description: string,
   labels: { pending: string; completed: string },
-): CatalogEntry {
+) {
   const schema = UPSTREAM_SCHEMAS[upstream];
   if (schema === undefined) {
     throw new Error(`No bundled Cua Driver schema for ${upstream}; run bun run sync:schemas.`);
@@ -94,7 +89,7 @@ function tool(
     inputSchema: advertisedSchema(schema),
     parameters: null,
     labels,
-  };
+  } satisfies CatalogEntry;
 }
 
 function meta(
@@ -102,7 +97,7 @@ function meta(
   description: string,
   parameters: z.ZodObject<z.ZodRawShape>,
   labels: { pending: string; completed: string },
-): CatalogEntry {
+) {
   return {
     name,
     upstream: null,
@@ -111,7 +106,7 @@ function meta(
     inputSchema: z.toJSONSchema(parameters, { io: "input" }) as Record<string, unknown>,
     parameters,
     labels,
-  };
+  } satisfies CatalogEntry;
 }
 
 export const CATALOG: readonly CatalogEntry[] = [
@@ -266,6 +261,6 @@ export const CATALOG_BY_NAME: ReadonlyMap<string, CatalogEntry> = new Map(
   CATALOG.map((entry) => [entry.name, entry]),
 );
 
-export function toolNamesForGroups(groups: ReadonlySet<ToolGroup>): string[] {
+export function toolNamesForGroups(groups: ReadonlySet<ToolGroup>) {
   return CATALOG.filter((entry) => groups.has(entry.group)).map((entry) => entry.name);
 }

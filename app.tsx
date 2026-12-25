@@ -50,7 +50,7 @@ const OVERRIDES: Array<{ value: Override; label: string }> = [
   { value: "off", label: "Off" },
 ];
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -64,15 +64,17 @@ function useHandsState() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const next = await rpc.call("getState");
-      setState(next);
-      setError(null);
-    } catch (loadError) {
-      setError(errorMessage(loadError));
-    }
-  }, [rpc]);
+  const load = useCallback(
+    () =>
+      rpc.call("getState").then(
+        (next) => {
+          setState(next);
+          setError(null);
+        },
+        (loadError: unknown) => setError(errorMessage(loadError)),
+      ),
+    [rpc],
+  );
 
   useEffect(() => {
     void load();
@@ -81,7 +83,7 @@ function useHandsState() {
     void load();
   });
 
-  async function run(label: string, operation: () => Promise<unknown>): Promise<void> {
+  async function run(label: string, operation: () => Promise<unknown>) {
     setBusy(label);
     try {
       const result = await operation();
@@ -108,12 +110,6 @@ function SectionState({ error }: { error: string | null }) {
   );
 }
 
-/**
- * Hover-revealed "?" that keeps a row to one line. The row opts in with
- * `group/row`: hovering it slides the icon in, and hovering or focusing the
- * icon opens the detail in a portaled tooltip, so collapsible panels (which
- * clip overflow while animating) can never cut it off.
- */
 function Hint({ label, children }: { label: string; children: string }) {
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={300}>
@@ -159,12 +155,14 @@ function Disclosure({
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [wasForceOpen, setWasForceOpen] = useState(false);
   const contentId = useId();
   const triggerId = useId();
 
-  useEffect(() => {
+  if (forceOpen !== wasForceOpen) {
+    setWasForceOpen(forceOpen);
     if (forceOpen) setOpen(true);
-  }, [forceOpen]);
+  }
 
   return (
     <div>
@@ -215,7 +213,7 @@ function Disclosure({
   );
 }
 
-function decisionTone(decision: State["providers"][number]["decision"]): string {
+function decisionTone(decision: State["providers"][number]["decision"]) {
   if (decision === "cua") return "text-foreground";
   if (decision === "native") return "text-muted-foreground";
   return "text-muted-foreground line-through";
@@ -323,7 +321,7 @@ function Spinner() {
   );
 }
 
-function installPresentation(install: InstallState): { label: string; percent: number } {
+function installPresentation(install: InstallState) {
   if (install.ok === true || install.step === "done")
     return { label: "Installation complete", percent: 100 };
   if (install.ok === false || install.step === "failed")
@@ -499,14 +497,22 @@ interface SetupCheck {
   state: SetupCheckState;
 }
 
-function permissionCheck(label: string, value: boolean | null | undefined): SetupCheck {
-  if (value === true) return { label, state: "complete" };
+function permissionCheck(label: string, value: boolean | null | undefined) {
+  if (value === true) return { label, state: "complete" } satisfies SetupCheck;
   if (value === false)
-    return { label, detail: "Grant this permission to continue", state: "required" };
-  return { label, detail: "Check again after approving this permission", state: "waiting" };
+    return {
+      label,
+      detail: "Grant this permission to continue",
+      state: "required",
+    } satisfies SetupCheck;
+  return {
+    label,
+    detail: "Check again after approving this permission",
+    state: "waiting",
+  } satisfies SetupCheck;
 }
 
-function setupChecks(host: Host): SetupCheck[] {
+function setupChecks(host: Host) {
   const driver = host.driver;
   const checks: SetupCheck[] = [
     {
@@ -678,7 +684,7 @@ function MachineConnectionDot({ online }: { online: boolean }) {
   );
 }
 
-function checkStateLabel(state: SetupCheckState): string {
+function checkStateLabel(state: SetupCheckState) {
   if (state === "complete") return "Ready";
   if (state === "required") return "Action required";
   if (state === "automatic") return "Automatic";
@@ -721,7 +727,6 @@ function MachineSetupPanel({
   const refreshing = busy === `status:${host.id}`;
   const granting = busy === `grant:${host.id}`;
   const canInstall = driver !== null && !driver.installed;
-  // An update reuses the installer flow: it stops the driver, installs the newest release and restarts it.
   const canUpdate = driver !== null && driver.installed && driver.updateAvailable === true;
   const canGrant =
     driver?.platform === "darwin" &&

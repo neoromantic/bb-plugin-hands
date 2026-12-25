@@ -24,14 +24,11 @@ export const DEFAULT_POLICY: RoutingPolicy = {
  */
 export const NATIVE_COMPUTER_USE_PROVIDERS: ReadonlySet<string> = new Set(["codex"]);
 
-export function hasNativeComputerUse(providerId: string): boolean {
+export function hasNativeComputerUse(providerId: string) {
   return NATIVE_COMPUTER_USE_PROVIDERS.has(providerId);
 }
 
-export function resolveProviderDecision(
-  policy: RoutingPolicy,
-  providerId: string,
-): ProviderDecision {
+export function resolveProviderDecision(policy: RoutingPolicy, providerId: string) {
   const override = policy.overrides[providerId] ?? "inherit";
   if (override !== "inherit") return override;
   switch (policy.mode) {
@@ -44,7 +41,7 @@ export function resolveProviderDecision(
   }
 }
 
-export function describeDecision(decision: ProviderDecision): string {
+export function describeDecision(decision: ProviderDecision) {
   switch (decision) {
     case "cua":
       return "Cua Driver tools";
@@ -55,7 +52,7 @@ export function describeDecision(decision: ProviderDecision): string {
   }
 }
 
-export function normalizePolicy(input: unknown): RoutingPolicy {
+export function normalizePolicy(input: unknown) {
   if (typeof input !== "object" || input === null) return DEFAULT_POLICY;
   const candidate = input as { mode?: unknown; overrides?: unknown };
   const mode = ROUTING_MODES.includes(candidate.mode as RoutingMode)

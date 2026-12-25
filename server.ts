@@ -31,7 +31,6 @@ import {
   resolveProviderDecision,
   type ProviderOverride,
   type RoutingMode,
-  type RoutingPolicy,
 } from "./src/policy.js";
 import { UPSTREAM_DRIVER_VERSION } from "./src/upstream-schemas.generated.js";
 
@@ -118,6 +117,9 @@ export const rpcContract = defineRpcContract({
 
 type State = z.infer<typeof stateSchema>;
 
+type ForwardableArguments =
+  { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
+
 interface SettingsSnapshot {
   mode: RoutingMode;
   browserTools: boolean;
@@ -127,16 +129,16 @@ interface SettingsSnapshot {
   sessionPrefix: string;
 }
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-function sessionLabel(prefix: string, threadId: string): string {
+function sessionLabel(prefix: string, threadId: string) {
   const raw = `${prefix}-${threadId}`.replace(/[^A-Za-z0-9._-]+/g, "-");
   return raw.slice(0, SESSION_LABEL_MAX);
 }
 
-function missingMacPermissions(status: DriverStatus): string[] {
+function missingMacPermissions(status: DriverStatus) {
   if (status.platform !== "darwin" || !status.installed) return [];
   const missing: string[] = [];
   if (status.permissions?.accessibility !== true) missing.push("Accessibility");
@@ -144,7 +146,7 @@ function missingMacPermissions(status: DriverStatus): string[] {
   return missing;
 }
 
-function readinessLine(status: DriverStatus | null): string {
+function readinessLine(status: DriverStatus | null) {
   if (status === null) {
     return `Cua Driver readiness on this machine is unknown; call cua_status before the first desktop action. Setup: ${SETTINGS_PATH}`;
   }
@@ -169,7 +171,7 @@ function readinessLine(status: DriverStatus | null): string {
   return parts.join(" ");
 }
 
-function setupGuidance(status: DriverStatus, hostId: string): string | null {
+function setupGuidance(status: DriverStatus, hostId: string) {
   if (!status.installed) {
     return [
       "Hands setup is required because Cua Driver is not installed on this machine.",
@@ -186,7 +188,7 @@ function setupGuidance(status: DriverStatus, hostId: string): string | null {
   ].join("\n\n");
 }
 
-function toolResultText(result: ToolCallResult): string {
+function toolResultText(result: ToolCallResult) {
   const content = result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
   if (result.structured === undefined) return content;
   try {
@@ -201,34 +203,35 @@ function toolResultText(result: ToolCallResult): string {
  * upstream tool forwards the agent's object untouched (minus arguments the
  * plugin owns), so Cua Driver is the single validator of its own API.
  */
-export function forwardableArguments(
-  entry: CatalogEntry,
-  raw: unknown,
-): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
+export function forwardableArguments(entry: CatalogEntry, raw: unknown) {
   if (entry.parameters !== null) {
     const parsed = entry.parameters.safeParse(raw ?? {});
     if (!parsed.success) {
       return {
         ok: false,
         error: `Invalid arguments for ${entry.name}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ")}`,
-      };
+      } satisfies ForwardableArguments;
     }
-    return { ok: true, value: parsed.data as Record<string, unknown> };
+    return {
+      ok: true,
+      value: parsed.data as Record<string, unknown>,
+    } satisfies ForwardableArguments;
   }
-  if (raw === undefined || raw === null) return { ok: true, value: {} };
+  if (raw === undefined || raw === null)
+    return { ok: true, value: {} } satisfies ForwardableArguments;
   if (typeof raw !== "object" || Array.isArray(raw)) {
-    return { ok: false, error: `Arguments for ${entry.name} must be a JSON object.` };
+    return {
+      ok: false,
+      error: `Arguments for ${entry.name} must be a JSON object.`,
+    } satisfies ForwardableArguments;
   }
   const value: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
   for (const key of PLUGIN_MANAGED_ARGUMENTS) delete value[key];
-  return { ok: true, value };
+  return { ok: true, value } satisfies ForwardableArguments;
 }
 
 /** True when a browser_prepare call asks to attach to a person's own signed-in profile. */
-export function requestsExistingProfile(
-  tool: string,
-  args: Readonly<Record<string, unknown>>,
-): boolean {
+export function requestsExistingProfile(tool: string, args: Readonly<Record<string, unknown>>) {
   if (tool !== "browser_prepare") return false;
   const strategy = args.strategy;
   return (
@@ -238,11 +241,7 @@ export function requestsExistingProfile(
   );
 }
 
-/**
- * The code of a call Cua Driver refused before starting it. A failure inside a
- * tool or script that already ran has no `refusal`, whatever its text says.
- */
-function refusalCode(result: ToolCallResult): unknown {
+function refusalCode(result: ToolCallResult) {
   if (!result.isError) return undefined;
   return (result.structured as { refusal?: { code?: unknown } } | undefined)?.refusal?.code;
 }
@@ -300,7 +299,7 @@ export default async function plugin(bb: BbPluginApi) {
     passthroughTools: boolean;
     signedInBrowserProfiles: boolean;
     sessionPrefix: string;
-  }): SettingsSnapshot {
+  }) {
     return {
       mode: ROUTING_MODES.includes(values.mode as RoutingMode)
         ? (values.mode as RoutingMode)
@@ -330,18 +329,17 @@ export default async function plugin(bb: BbPluginApi) {
   const activeSessions = new Map<string, { hostId: string; label: string }>();
   const sessionEpoch = Date.now().toString(36);
   let sessionCounter = 0;
-  /** tools/list as each machine reported it, keyed by host, for per-session schemas. */
   const liveSchemas = new Map<
     string,
     { version: string | null; schemas: Map<string, Record<string, unknown>> }
   >();
 
-  function grants(): DriverGrant[] {
-    return snapshot.signedInBrowserProfiles ? ["existing-profile"] : [];
+  function grants() {
+    const enabled: DriverGrant[] = snapshot.signedInBrowserProfiles ? ["existing-profile"] : [];
+    return enabled;
   }
 
-  /** A dropped connection ended every session it carried; mint new labels next time. */
-  function forgetHostSessions(hostId: string): void {
+  function forgetHostSessions(hostId: string) {
     for (const [threadId, session] of activeSessions) {
       if (session.hostId === hostId) activeSessions.delete(threadId);
     }
@@ -350,7 +348,7 @@ export default async function plugin(bb: BbPluginApi) {
   function rememberSchemas(
     hostId: string,
     tools: ReadonlyArray<{ name: string; inputSchema: Record<string, unknown> }>,
-  ): void {
+  ) {
     liveSchemas.set(hostId, {
       version: statusCache.get(hostId)?.version ?? null,
       schemas: new Map(
@@ -420,11 +418,11 @@ export default async function plugin(bb: BbPluginApi) {
     bb.realtime.publish(REALTIME_CHANNEL, { reason: "worker-exit", hostId });
   });
 
-  function policy(): RoutingPolicy {
+  function policy() {
     return { mode: snapshot.mode, overrides };
   }
 
-  function enabledGroups(): Set<ToolGroup> {
+  function enabledGroups() {
     const groups = new Set<ToolGroup>(["desktop"]);
     if (snapshot.browserTools) groups.add("browser");
     if (snapshot.clipboardTools) groups.add("clipboard");
@@ -432,16 +430,12 @@ export default async function plugin(bb: BbPluginApi) {
     return groups;
   }
 
-  function enabledToolNames(): string[] {
+  function enabledToolNames() {
     const names = toolNamesForGroups(enabledGroups());
     return snapshot.passthroughTools ? names : [...names, "cua_status"];
   }
 
-  async function refreshStatus(
-    hostId: string,
-    probeDaemon: boolean,
-    signal?: AbortSignal,
-  ): Promise<DriverStatus> {
+  async function refreshStatus(hostId: string, probeDaemon: boolean, signal?: AbortSignal) {
     const status = await host.call(
       "status",
       { probeDaemon },
@@ -454,7 +448,7 @@ export default async function plugin(bb: BbPluginApi) {
     return status;
   }
 
-  async function resolveHostId(threadId: string): Promise<string> {
+  async function resolveHostId(threadId: string) {
     const cached = hostByThread.get(threadId);
     if (cached !== undefined) return cached;
     const thread = await bb.sdk.threads.get({ threadId });
@@ -470,14 +464,14 @@ export default async function plugin(bb: BbPluginApi) {
     return environment.hostId;
   }
 
-  async function primaryHostId(): Promise<string> {
+  async function primaryHostId() {
     const hosts = await bb.sdk.hosts.list();
     const connected = hosts.find((entry) => entry.status === "connected") ?? hosts[0];
     if (connected === undefined) throw new Error("No bb host is available.");
     return connected.id;
   }
 
-  function sessionFor(threadId: string, hostId: string): string {
+  function sessionFor(threadId: string, hostId: string) {
     const active = activeSessions.get(threadId);
     if (active?.hostId === hostId) return active.label;
     sessionCounter += 1;
@@ -494,29 +488,25 @@ export default async function plugin(bb: BbPluginApi) {
     name: string,
     args: Record<string, unknown>,
     options: { threadId?: string; signal?: AbortSignal },
-  ): Promise<ToolCallResult> {
+  ) {
     const send = (label: string) =>
       host.call(
         "callTool",
         { name, arguments: args, grants: grants(), session: label },
         { hostId, ...(options.signal ? { signal: options.signal } : {}) },
       );
-    // Outside a thread `bb hands call` has its own session too: ending the
-    // connection's unnamed one would break list_sessions for every thread.
     const caller = options.threadId ?? "cli";
     const result = await send(sessionFor(caller, hostId));
     if (refusalCode(result) !== "session_ended") return result;
-    // The driver ended this thread's session (for example after an idle
-    // disconnect); a fresh label starts a new one. Retry exactly once.
     activeSessions.delete(caller);
     return send(sessionFor(caller, hostId));
   }
 
-  function failure(text: string): ToolCallResult {
-    return { content: [{ type: "text", text }], isError: true };
+  function failure(text: string) {
+    return { content: [{ type: "text", text }], isError: true } satisfies ToolCallResult;
   }
 
-  async function statusForTool(hostId: string, signal?: AbortSignal): Promise<DriverStatus> {
+  async function statusForTool(hostId: string, signal?: AbortSignal) {
     const cached = statusCache.get(hostId);
     const refreshedAt = statusRefreshedAt.get(hostId);
     if (
@@ -533,7 +523,7 @@ export default async function plugin(bb: BbPluginApi) {
     name: string,
     args: Record<string, unknown>,
     options: { threadId?: string; signal?: AbortSignal },
-  ): Promise<ToolCallResult> {
+  ) {
     if (!snapshot.signedInBrowserProfiles && requestsExistingProfile(name, args)) {
       return failure(
         `Attaching to a signed-in browser profile is turned off. Ask the user to turn on **Signed-in browser profiles** in [Hands settings](${SETTINGS_PATH}) if they want this, or work in a separate browser.`,
@@ -561,7 +551,7 @@ export default async function plugin(bb: BbPluginApi) {
     toolName: string,
     args: Record<string, unknown>,
     context: { threadId: string; signal: AbortSignal },
-  ): Promise<ToolCallResult> {
+  ) {
     const entry = CATALOG_BY_NAME.get(toolName);
     if (entry === undefined) return failure(`Unknown tool ${toolName}.`);
     let hostId: string;
@@ -581,7 +571,7 @@ export default async function plugin(bb: BbPluginApi) {
             },
           ],
           isError: false,
-        };
+        } satisfies ToolCallResult;
       }
       if (entry.name === "cua_describe") {
         const { tools } = await listHostTools(hostId, context.signal);
@@ -597,14 +587,14 @@ export default async function plugin(bb: BbPluginApi) {
               },
             ],
             isError: false,
-          };
+          } satisfies ToolCallResult;
         }
         const found = tools.find((tool) => tool.name === wanted);
         if (found === undefined) return failure(`Cua Driver has no tool named ${wanted}.`);
         return {
           content: [{ type: "text", text: JSON.stringify(found, null, 2) }],
           isError: false,
-        };
+        } satisfies ToolCallResult;
       }
       if (entry.name === "cua_call") {
         const upstream = typeof args.tool === "string" ? args.tool : "";
@@ -650,15 +640,7 @@ export default async function plugin(bb: BbPluginApi) {
     });
   }
 
-  /**
-   * The schema a provider sees for one tool on one machine: the bundled
-   * snapshot while the machine runs the version it was taken from, otherwise
-   * that machine's own tools/list once it has been read.
-   */
-  function toolSelection(
-    name: string,
-    hostId: string,
-  ): string | { name: string; parameters: Record<string, unknown> } {
+  function toolSelection(name: string, hostId: string) {
     const entry = CATALOG_BY_NAME.get(name);
     if (entry === undefined || entry.upstream === null) return name;
     const version = statusCache.get(hostId)?.version ?? null;
@@ -684,7 +666,7 @@ export default async function plugin(bb: BbPluginApi) {
     };
   });
 
-  async function buildState(): Promise<State> {
+  async function buildState() {
     const current = policy();
     const [providers, hosts] = await Promise.all([bb.sdk.providers.list(), bb.sdk.hosts.list()]);
     return {
@@ -714,10 +696,10 @@ export default async function plugin(bb: BbPluginApi) {
         install: installByHost.get(entry.id) ?? IDLE_INSTALL_STATE,
       })),
       toolNames: enabledToolNames(),
-    };
+    } satisfies State;
   }
 
-  async function saveOverride(providerId: string, override: ProviderOverride): Promise<void> {
+  async function saveOverride(providerId: string, override: ProviderOverride) {
     const next = { ...overrides };
     if (override === "inherit") delete next[providerId];
     else next[providerId] = override;
@@ -726,7 +708,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.realtime.publish(REALTIME_CHANNEL, { reason: "policy" });
   }
 
-  async function saveMode(mode: RoutingMode): Promise<void> {
+  async function saveMode(mode: RoutingMode) {
     await bb.sdk.plugins.updateSettings({ pluginId: bb.pluginId, values: { mode } });
     snapshot = { ...snapshot, mode };
     bb.realtime.publish(REALTIME_CHANNEL, { reason: "policy" });
@@ -751,7 +733,7 @@ export default async function plugin(bb: BbPluginApi) {
     grantPermissions: ({ hostId }) => grantPermissions(hostId),
   });
 
-  async function startInstall(hostId: string): Promise<InstallState> {
+  async function startInstall(hostId: string) {
     const state = await host.call("install", null, { hostId });
     installByHost.set(hostId, state);
     bb.log.info(`Cua Driver install started on host ${hostId} (user-initiated)`);
@@ -759,19 +741,19 @@ export default async function plugin(bb: BbPluginApi) {
     return state;
   }
 
-  async function readInstallState(hostId: string): Promise<InstallState> {
+  async function readInstallState(hostId: string) {
     const state = await host.call("installState", null, { hostId });
     installByHost.set(hostId, state);
     return state;
   }
 
-  async function grantPermissions(hostId: string): Promise<{ ok: boolean; output: string }> {
+  async function grantPermissions(hostId: string) {
     const result = await host.call("grantPermissions", null, { hostId });
     await refreshStatus(hostId, true).catch(() => null);
     return result;
   }
 
-  function sleep(ms: number): Promise<void> {
+  function sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
@@ -846,7 +828,7 @@ export default async function plugin(bb: BbPluginApi) {
           (hostFlag < 0 || index !== hostFlag + 1),
       );
       const [command, ...rest] = args;
-      async function targetHost(): Promise<string> {
+      async function targetHost() {
         if (explicitHost !== undefined) return explicitHost;
         if (ctx.threadId !== undefined) return resolveHostId(ctx.threadId);
         return primaryHostId();
@@ -994,7 +976,7 @@ export default async function plugin(bb: BbPluginApi) {
     },
   });
 
-  function endSession(threadId: string): void {
+  function endSession(threadId: string) {
     const active = activeSessions.get(threadId);
     if (active === undefined) return;
     activeSessions.delete(threadId);
