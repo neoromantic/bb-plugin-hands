@@ -16,14 +16,15 @@ describe("resolveProviderDecision", () => {
   });
 
   it("lets a per-provider override beat the mode", () => {
-    expect(
-      resolveProviderDecision({ mode: "off", overrides: { pi: "cua" } }, "pi"),
-    ).toBe("cua");
+    expect(resolveProviderDecision({ mode: "off", overrides: { pi: "cua" } }, "pi")).toBe("cua");
     expect(
       resolveProviderDecision({ mode: "cua-everywhere", overrides: { codex: "native" } }, "codex"),
     ).toBe("native");
     expect(
-      resolveProviderDecision({ mode: "prefer-native", overrides: { "claude-code": "off" } }, "claude-code"),
+      resolveProviderDecision(
+        { mode: "prefer-native", overrides: { "claude-code": "off" } },
+        "claude-code",
+      ),
     ).toBe("off");
   });
 });
@@ -31,7 +32,10 @@ describe("resolveProviderDecision", () => {
 describe("normalizePolicy", () => {
   it("drops unknown modes, unknown override values, and inherit entries", () => {
     expect(
-      normalizePolicy({ mode: "bogus", overrides: { pi: "cua", codex: "inherit", x: "nope", "": "cua" } }),
+      normalizePolicy({
+        mode: "bogus",
+        overrides: { pi: "cua", codex: "inherit", x: "nope", "": "cua" },
+      }),
     ).toEqual({ mode: "prefer-native", overrides: { pi: "cua" } });
     expect(normalizePolicy(null)).toEqual(DEFAULT_POLICY);
   });

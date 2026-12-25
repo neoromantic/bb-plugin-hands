@@ -15,9 +15,10 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { rpcContract } from "./server";
 
-type State = Awaited<ReturnType<ReturnType<typeof useRpc<typeof rpcContract>>["call"]>> extends infer R
-  ? Extract<R, { providers: unknown }>
-  : never;
+type State =
+  Awaited<ReturnType<ReturnType<typeof useRpc<typeof rpcContract>>["call"]>> extends infer R
+    ? Extract<R, { providers: unknown }>
+    : never;
 
 type Mode = State["mode"];
 type Override = State["providers"][number]["override"];
@@ -98,7 +99,10 @@ function useHandsState() {
 
 function SectionState({ error }: { error: string | null }) {
   return (
-    <p className={error === null ? "text-sm text-muted-foreground" : "text-sm text-destructive"} role={error === null ? "status" : "alert"}>
+    <p
+      className={error === null ? "text-sm text-muted-foreground" : "text-sm text-destructive"}
+      role={error === null ? "status" : "alert"}
+    >
       {error ?? "Loading…"}
     </p>
   );
@@ -123,7 +127,13 @@ function Hint({ label, children }: { label: string; children: string }) {
           >
             <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
               <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.3" />
-              <path d="M6.4 6.4c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6c0 1.1-1.6 1.2-1.6 2.4M8 11.1v.1" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.3" />
+              <path
+                d="M6.4 6.4c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6c0 1.1-1.6 1.2-1.6 2.4M8 11.1v.1"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.3"
+              />
             </svg>
           </button>
         </TooltipTrigger>
@@ -175,7 +185,14 @@ function Disclosure({
             viewBox="0 0 16 16"
             className={`size-4 transition-transform duration-[180ms] motion-reduce:transition-none ${EASE_BOUNCE_CLASS} ${open ? "rotate-180" : ""}`}
           >
-            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+            <path
+              d="m4 6 4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.5"
+            />
           </svg>
         </span>
       </button>
@@ -211,7 +228,10 @@ export function RoutingSettings() {
   return (
     <div role="radiogroup" aria-label="Routing mode" className="space-y-1">
       {MODES.map((mode) => (
-        <label key={mode.value} className="group/row flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 hover:bg-state-hover">
+        <label
+          key={mode.value}
+          className="group/row flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 hover:bg-state-hover"
+        >
           <input
             type="radio"
             name="hands-mode"
@@ -233,13 +253,18 @@ export function ProviderOverridesSettings() {
   if (state === null) return <SectionState error={error} />;
 
   return (
-    <Disclosure label="Override routing for individual providers" meta={`${state.providers.length} providers`}>
+    <Disclosure
+      label="Override routing for individual providers"
+      meta={`${state.providers.length} providers`}
+    >
       <div data-provider-list className="mt-2 divide-y divide-border/60">
         {state.providers.map((provider) => (
           <div key={provider.id} className="flex min-h-12 items-center gap-3 px-3 py-3">
             <div className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="truncate text-sm font-medium">{provider.displayName}</span>
-              <span className={`truncate text-xs ${decisionTone(provider.decision)}`}>{provider.decisionLabel}</span>
+              <span className={`truncate text-xs ${decisionTone(provider.decision)}`}>
+                {provider.decisionLabel}
+              </span>
             </div>
             <select
               aria-label={`${provider.displayName} override`}
@@ -248,7 +273,10 @@ export function ProviderOverridesSettings() {
               disabled={busy !== null}
               onChange={(event) =>
                 void run(provider.id, () =>
-                  rpc.call("setOverride", { providerId: provider.id, override: event.target.value as Override }),
+                  rpc.call("setOverride", {
+                    providerId: provider.id,
+                    override: event.target.value as Override,
+                  }),
                 )
               }
             >
@@ -260,7 +288,9 @@ export function ProviderOverridesSettings() {
             </select>
           </div>
         ))}
-        {state.providers.length === 0 ? <p className="px-2 py-4 text-sm text-muted-foreground">No providers available.</p> : null}
+        {state.providers.length === 0 ? (
+          <p className="px-2 py-4 text-sm text-muted-foreground">No providers available.</p>
+        ) : null}
       </div>
     </Disclosure>
   );
@@ -268,19 +298,40 @@ export function ProviderOverridesSettings() {
 
 function Spinner() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 animate-spin motion-reduce:animate-none">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.2" />
-      <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 animate-spin motion-reduce:animate-none"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        opacity="0.2"
+      />
+      <path
+        d="M12 3a9 9 0 0 1 9 9"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2"
+      />
     </svg>
   );
 }
 
 function installPresentation(install: InstallState): { label: string; percent: number } {
-  if (install.ok === true || install.step === "done") return { label: "Installation complete", percent: 100 };
-  if (install.ok === false || install.step === "failed") return { label: "Installation failed", percent: 100 };
+  if (install.ok === true || install.step === "done")
+    return { label: "Installation complete", percent: 100 };
+  if (install.ok === false || install.step === "failed")
+    return { label: "Installation failed", percent: 100 };
   if (install.step === "download") return { label: "Downloading Cua Driver", percent: 20 };
   if (install.step === "install") return { label: "Installing Cua Driver", percent: 60 };
-  if (install.step === "autostart" || install.step === "start-service") return { label: "Starting the driver service", percent: 88 };
+  if (install.step === "autostart" || install.step === "start-service")
+    return { label: "Starting the driver service", percent: 88 };
   return { label: "Preparing installation", percent: 8 };
 }
 
@@ -290,7 +341,11 @@ function InstallerProgress({ install }: { install: InstallState }) {
 
   return (
     <div className="space-y-2.5">
-      <div className={`flex items-center gap-2 text-sm font-medium ${failed ? "text-destructive" : "text-foreground"}`} role="status" aria-live="polite">
+      <div
+        className={`flex items-center gap-2 text-sm font-medium ${failed ? "text-destructive" : "text-foreground"}`}
+        role="status"
+        aria-live="polite"
+      >
         {install.running ? <Spinner /> : null}
         <span>{presentation.label}</span>
       </div>
@@ -308,7 +363,12 @@ function InstallerProgress({ install }: { install: InstallState }) {
           style={{ width: `${presentation.percent}%` }}
         />
       </div>
-      {install.running ? <p className="text-xs text-muted-foreground">Progress is estimated from the installer phase. You can close this dialog and reopen it from the machine row.</p> : null}
+      {install.running ? (
+        <p className="text-xs text-muted-foreground">
+          Progress is estimated from the installer phase. You can close this dialog and reopen it
+          from the machine row.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -325,7 +385,9 @@ function InstallerOutput({ host }: { host: Host }) {
         className="mt-2 max-h-52 overflow-auto rounded-md bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground"
         aria-label={`Installer output for ${host.name}`}
       >
-        {host.install.tail.length > 0 ? host.install.tail.join("\n") : "Waiting for installer output…"}
+        {host.install.tail.length > 0
+          ? host.install.tail.join("\n")
+          : "Waiting for installer output…"}
       </pre>
     </Disclosure>
   );
@@ -374,8 +436,16 @@ function InstallDialog({
 
         {idle ? (
           <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <p>On macOS, you will still approve Accessibility and Screen Recording after installation.</p>
-            <a className="inline-flex rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" href={CUA_INSTALL_URL} target="_blank" rel="noreferrer">
+            <p>
+              On macOS, you will still approve Accessibility and Screen Recording after
+              installation.
+            </p>
+            <a
+              className="inline-flex rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              href={CUA_INSTALL_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
               Review Cua Driver installation docs
             </a>
           </div>
@@ -431,7 +501,8 @@ interface SetupCheck {
 
 function permissionCheck(label: string, value: boolean | null | undefined): SetupCheck {
   if (value === true) return { label, state: "complete" };
-  if (value === false) return { label, detail: "Grant this permission to continue", state: "required" };
+  if (value === false)
+    return { label, detail: "Grant this permission to continue", state: "required" };
   return { label, detail: "Check again after approving this permission", state: "waiting" };
 }
 
@@ -473,8 +544,11 @@ function setupChecks(host: Host): SetupCheck[] {
       permissionCheck("Screen Recording", driver.permissions?.screenRecording),
     );
     const directCapture = driver.permissions?.directCapture ?? null;
-    const directCaptureDenied = directCapture !== null && /denied|blocked|missing|error/i.test(directCapture);
-    const directCaptureReady = directCapture !== null && /granted|ready|available|authorized|capturable|ok/i.test(directCapture);
+    const directCaptureDenied =
+      directCapture !== null && /denied|blocked|missing|error/i.test(directCapture);
+    const directCaptureReady =
+      directCapture !== null &&
+      /granted|ready|available|authorized|capturable|ok/i.test(directCapture);
     checks.push({
       label: "Direct screen capture",
       detail: directCaptureDenied
@@ -493,20 +567,41 @@ function CheckIcon({ state }: { state: SetupCheckState }) {
     return (
       <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-success">
         <circle cx="10" cy="10" r="8" fill="currentColor" opacity="0.12" />
-        <path d="m6.5 10 2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
+        <path
+          d="m6.5 10 2.2 2.2 4.8-5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
       </svg>
     );
   }
   if (state === "required") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-destructive">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        className="mt-0.5 size-5 shrink-0 text-destructive"
+      >
         <circle cx="10" cy="10" r="8" fill="currentColor" opacity="0.12" />
-        <path d="M10 5.8v5.1m0 3v.1" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
+        <path
+          d="M10 5.8v5.1m0 3v.1"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.7"
+        />
       </svg>
     );
   }
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-muted-foreground">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+    >
       <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="10" cy="10" r="1.5" fill="currentColor" />
     </svg>
@@ -516,10 +611,21 @@ function CheckIcon({ state }: { state: SetupCheckState }) {
 function SetupStateBadge({ state }: { state: SetupCheckState }) {
   if (state === "complete") {
     return (
-      <span aria-label="Ready" data-setup-state={state} className="grid size-6 shrink-0 place-items-center">
+      <span
+        aria-label="Ready"
+        data-setup-state={state}
+        className="grid size-6 shrink-0 place-items-center"
+      >
         <span className="grid size-4 place-items-center rounded-full border border-border/60 bg-background">
           <svg aria-hidden="true" viewBox="0 0 12 12" className="size-2.5 text-success/60">
-            <path d="m2.5 6.2 2.1 2.1 4.9-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+            <path
+              d="m2.5 6.2 2.1 2.1 4.9-5"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+            />
           </svg>
         </span>
       </span>
@@ -534,7 +640,13 @@ function SetupStateBadge({ state }: { state: SetupCheckState }) {
       {state === "required" ? (
         <span className="grid size-4 place-items-center rounded-full border border-border/60 bg-background text-destructive/70">
           <svg aria-hidden="true" viewBox="0 0 12 12" className="size-2.5">
-            <path d="M6 2.5v4.2m0 2.3v.1" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
+            <path
+              d="M6 2.5v4.2m0 2.3v.1"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.7"
+            />
           </svg>
         </span>
       ) : (
@@ -598,7 +710,9 @@ function MachineSetupPanel({
             <MachineConnectionDot online={false} />
             <span className="truncate font-medium">{host.name}</span>
           </span>
-          <span className="rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground">Offline</span>
+          <span className="rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground">
+            Offline
+          </span>
         </div>
       </div>
     );
@@ -614,18 +728,26 @@ function MachineSetupPanel({
     driver.installed &&
     (driver.permissions?.accessibility !== true ||
       driver.permissions?.screenRecording !== true ||
-      (driver.permissions?.directCapture !== undefined && /denied|blocked|missing|error/i.test(driver.permissions.directCapture ?? "")));
+      (driver.permissions?.directCapture !== undefined &&
+        /denied|blocked|missing|error/i.test(driver.permissions.directCapture ?? "")));
   const checks = setupChecks(host);
   const requiredChecks = checks.filter((check) => check.state !== "automatic");
   const completeCount = requiredChecks.filter((check) => check.state === "complete").length;
-  const needsAction = requiredChecks.some((check) => check.state === "required" || check.state === "waiting");
+  const needsAction = requiredChecks.some(
+    (check) => check.state === "required" || check.state === "waiting",
+  );
   let summary = needsAction ? "Setup needs attention" : "Ready";
   if (install.running) {
     summary = installPresentation(install).label;
   } else if (install.ok === false) {
     summary = "Installation failed";
   }
-  const summaryTone = install.ok === false ? "text-destructive-text" : needsAction || install.running ? "text-warning-text" : "text-success-foreground";
+  const summaryTone =
+    install.ok === false
+      ? "text-destructive-text"
+      : needsAction || install.running
+        ? "text-warning-text"
+        : "text-success-foreground";
   const showRefresh = needsAction && !install.running;
   const showActions = canInstall || canUpdate || canGrant || showRefresh;
 
@@ -643,11 +765,16 @@ function MachineSetupPanel({
         }
         meta={
           !needsAction && !install.running && install.ok !== false ? (
-            <span data-machine-summary className={summaryTone}>Ready</span>
+            <span data-machine-summary className={summaryTone}>
+              Ready
+            </span>
           ) : (
             <span>
               <span className={summaryTone}>{summary}</span>
-              <span className="text-muted-foreground"> · {completeCount}/{requiredChecks.length}</span>
+              <span className="text-muted-foreground">
+                {" "}
+                · {completeCount}/{requiredChecks.length}
+              </span>
             </span>
           )
         }
@@ -655,10 +782,17 @@ function MachineSetupPanel({
         <div className="border-t border-border/60 px-3 pb-3 pt-2">
           <ol className="divide-y divide-border/50" aria-label={`Setup checklist for ${host.name}`}>
             {checks.map((check) => (
-              <li key={check.label} className="group/row flex items-center justify-between gap-4 py-2.5">
+              <li
+                key={check.label}
+                className="group/row flex items-center justify-between gap-4 py-2.5"
+              >
                 <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">{check.label}</span>
-                  {check.meta ? <span className="shrink-0 text-xs text-muted-foreground">{check.meta}</span> : null}
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {check.label}
+                  </span>
+                  {check.meta ? (
+                    <span className="shrink-0 text-xs text-muted-foreground">{check.meta}</span>
+                  ) : null}
                   {check.detail ? <Hint label={check.label}>{check.detail}</Hint> : null}
                 </span>
                 <SetupStateBadge state={check.state} />
@@ -676,7 +810,11 @@ function MachineSetupPanel({
           {showActions ? (
             <div className="mt-3 grid gap-2">
               {canInstall || canUpdate ? (
-                <Button className="min-h-10 w-full rounded-full" disabled={busy !== null && !install.running} onClick={onOpenInstall}>
+                <Button
+                  className="min-h-10 w-full rounded-full"
+                  disabled={busy !== null && !install.running}
+                  onClick={onOpenInstall}
+                >
                   {install.running
                     ? "View progress"
                     : install.ok === false
@@ -687,12 +825,21 @@ function MachineSetupPanel({
                 </Button>
               ) : null}
               {canGrant ? (
-                <Button className="min-h-10 w-full rounded-full" disabled={busy !== null} onClick={onGrant}>
+                <Button
+                  className="min-h-10 w-full rounded-full"
+                  disabled={busy !== null}
+                  onClick={onGrant}
+                >
                   {granting ? "Opening permission guide…" : "Grant macOS permissions"}
                 </Button>
               ) : null}
               {showRefresh ? (
-                <Button className="min-h-10 w-full rounded-full" variant="outline" disabled={refreshing} onClick={onRefresh}>
+                <Button
+                  className="min-h-10 w-full rounded-full"
+                  variant="outline"
+                  disabled={refreshing}
+                  onClick={onRefresh}
+                >
                   {refreshing ? "Checking setup…" : "Check setup"}
                 </Button>
               ) : null}
@@ -710,12 +857,27 @@ function ManualInstallHelp() {
       <Disclosure label="Troubleshooting and manual commands">
         <div className="space-y-3 px-2 pt-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Diagnose the driver with <code className="text-foreground">cua-driver doctor</code>. macOS/Linux install: <code className="break-all text-foreground">/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"</code>. Windows install: <code className="break-all text-foreground">irm https://cua.ai/driver/install.ps1 | iex</code>.
+            Diagnose the driver with <code className="text-foreground">cua-driver doctor</code>.
+            macOS/Linux install:{" "}
+            <code className="break-all text-foreground">
+              /bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"
+            </code>
+            . Windows install:{" "}
+            <code className="break-all text-foreground">
+              irm https://cua.ai/driver/install.ps1 | iex
+            </code>
+            .
           </p>
           <p>
-            macOS permissions: <code className="text-foreground">cua-driver permissions grant</code>. Approve every prompt for CuaDriver.app, then fully relaunch it if macOS asks.
+            macOS permissions: <code className="text-foreground">cua-driver permissions grant</code>
+            . Approve every prompt for CuaDriver.app, then fully relaunch it if macOS asks.
           </p>
-          <a className="inline-flex rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" href={CUA_INSTALL_URL} target="_blank" rel="noreferrer">
+          <a
+            className="inline-flex rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            href={CUA_INSTALL_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
             Open Cua Driver installation docs
           </a>
         </div>
@@ -748,7 +910,9 @@ export function DriverMachinesSettings() {
               key={host.id}
               host={host}
               busy={busy}
-              onRefresh={() => void run(`status:${host.id}`, () => rpc.call("refreshStatus", { hostId: host.id }))}
+              onRefresh={() =>
+                void run(`status:${host.id}`, () => rpc.call("refreshStatus", { hostId: host.id }))
+              }
               onOpenInstall={() => {
                 setInstallHostId(host.id);
                 setDialogOpen(true);
@@ -771,7 +935,11 @@ export function DriverMachinesSettings() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           installing={busy === `install:${installHost.id}`}
-          onInstall={() => run(`install:${installHost.id}`, () => rpc.call("installDriver", { hostId: installHost.id }))}
+          onInstall={() =>
+            run(`install:${installHost.id}`, () =>
+              rpc.call("installDriver", { hostId: installHost.id }),
+            )
+          }
         />
       )}
     </>
@@ -782,17 +950,31 @@ export function AboutHands() {
   return (
     <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
       <p>
-        Hands is an independent bb integration powered by <strong className="font-medium text-foreground">Cua Driver</strong>, the open-source desktop and browser automation runtime from Cua AI, Inc.
+        Hands is an independent bb integration powered by{" "}
+        <strong className="font-medium text-foreground">Cua Driver</strong>, the open-source desktop
+        and browser automation runtime from Cua AI, Inc.
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
-        <a className="rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" href={CUA_DOCS_URL} target="_blank" rel="noreferrer">
+        <a
+          className="rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          href={CUA_DOCS_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
           Learn about Cua Driver
         </a>
-        <a className="rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" href={CUA_SOURCE_URL} target="_blank" rel="noreferrer">
+        <a
+          className="rounded-sm text-foreground underline underline-offset-4 hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          href={CUA_SOURCE_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
           View Cua on GitHub
         </a>
       </div>
-      <p className="text-xs">This community plugin is not affiliated with or endorsed by Cua AI, Inc.</p>
+      <p className="text-xs">
+        This community plugin is not affiliated with or endorsed by Cua AI, Inc.
+      </p>
     </div>
   );
 }
@@ -801,7 +983,8 @@ export default definePluginApp((app) => {
   app.slots.settingsSection({
     id: "routing",
     title: "Routing mode",
-    description: "Choose which computer-use tools agents receive. Changes apply to the next session.",
+    description:
+      "Choose which computer-use tools agents receive. Changes apply to the next session.",
     component: RoutingSettings,
   });
   app.slots.settingsSection({

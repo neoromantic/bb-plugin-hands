@@ -16,8 +16,24 @@ const baseState = {
   mode: "prefer-native",
   groups: { browser: true, clipboard: true, passthrough: true },
   providers: [
-    { id: "codex", displayName: "Codex", available: true, native: true, override: "inherit", decision: "native", decisionLabel: "Harness-native computer use" },
-    { id: "pi", displayName: "Pi", available: true, native: false, override: "inherit", decision: "cua", decisionLabel: "Cua Driver tools" },
+    {
+      id: "codex",
+      displayName: "Codex",
+      available: true,
+      native: true,
+      override: "inherit",
+      decision: "native",
+      decisionLabel: "Harness-native computer use",
+    },
+    {
+      id: "pi",
+      displayName: "Pi",
+      available: true,
+      native: false,
+      override: "inherit",
+      decision: "cua",
+      decisionLabel: "Cua Driver tools",
+    },
   ],
   hosts: [
     {
@@ -36,7 +52,15 @@ const baseState = {
         error: null,
         checkedAt: "2026-01-01T00:00:00.000Z",
       },
-      install: { running: false, ok: null, exitCode: null, step: null, tail: [], startedAt: null, finishedAt: null },
+      install: {
+        running: false,
+        ok: null,
+        exitCode: null,
+        step: null,
+        tail: [],
+        startedAt: null,
+        finishedAt: null,
+      },
     },
     {
       id: "host_2",
@@ -54,7 +78,15 @@ const baseState = {
         error: null,
         checkedAt: "2026-01-01T00:00:00.000Z",
       },
-      install: { running: false, ok: null, exitCode: null, step: null, tail: [], startedAt: null, finishedAt: null },
+      install: {
+        running: false,
+        ok: null,
+        exitCode: null,
+        step: null,
+        tail: [],
+        startedAt: null,
+        finishedAt: null,
+      },
     },
   ],
   toolNames: ["cua_click", "cua_get_window_state"],
@@ -63,7 +95,9 @@ const baseState = {
 describe("settings sections", () => {
   it("registers each settings group as a separate card", async () => {
     const app = await loadPluginApp(() => import("./app"));
-    expect(app.settingsSections.map((section) => ({ id: section.id, title: section.title }))).toEqual([
+    expect(
+      app.settingsSections.map((section) => ({ id: section.id, title: section.title })),
+    ).toEqual([
       { id: "routing", title: "Routing mode" },
       { id: "provider-overrides", title: "Provider overrides" },
       { id: "driver-machines", title: "Cua Driver on your machines" },
@@ -82,31 +116,44 @@ describe("settings sections", () => {
     expect(slot.queryByText("Use Cua Driver for every provider.")).toBeNull();
     const hint = await slot.findByRole("button", { name: "About Always use Cua Driver" });
     fireEvent.focus(hint);
-    expect((await slot.findByRole("tooltip")).textContent).toContain("Use Cua Driver for every provider.");
+    expect((await slot.findByRole("tooltip")).textContent).toContain(
+      "Use Cua Driver for every provider.",
+    );
     slot.lifecycle.unmount();
   });
 
   it("keeps provider overrides collapsed until requested and sends changes through rpc", async () => {
     const app = await loadPluginApp(() => import("./app"));
-    const section = app.settingsSections.find((candidate) => candidate.id === "provider-overrides")!;
+    const section = app.settingsSections.find(
+      (candidate) => candidate.id === "provider-overrides",
+    )!;
     const calls: Array<{ providerId: string; override: string }> = [];
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => baseState,
-        setOverride: (raw: unknown) => {
-          const input = raw as { providerId: string; override: string };
-          calls.push(input);
-          return {
-            ...baseState,
-            providers: baseState.providers.map((provider) =>
-              provider.id === input.providerId
-                ? { ...provider, override: input.override, decision: input.override, decisionLabel: "Cua Driver tools" }
-                : provider,
-            ),
-          };
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => baseState,
+          setOverride: (raw: unknown) => {
+            const input = raw as { providerId: string; override: string };
+            calls.push(input);
+            return {
+              ...baseState,
+              providers: baseState.providers.map((provider) =>
+                provider.id === input.providerId
+                  ? {
+                      ...provider,
+                      override: input.override,
+                      decision: input.override,
+                      decisionLabel: "Cua Driver tools",
+                    }
+                  : provider,
+              ),
+            };
+          },
         },
       },
-    });
+    );
 
     const disclosure = await slot.findByRole("button", {
       name: /Override routing for individual providers/,
@@ -117,7 +164,9 @@ describe("settings sections", () => {
     expect(disclosureRegion?.getAttribute("data-state")).toBe("closed");
     expect(disclosure.classList.contains("rounded-md")).toBe(true);
     expect(disclosure.classList.contains("hover:bg-state-hover")).toBe(false);
-    expect(disclosureRegion?.querySelector("[data-provider-list]")?.classList.contains("border-t")).toBe(false);
+    expect(
+      disclosureRegion?.querySelector("[data-provider-list]")?.classList.contains("border-t"),
+    ).toBe(false);
     expect(disclosureRegion?.getAttribute("aria-hidden")).toBe("true");
     expect(disclosureRegion?.hasAttribute("inert")).toBe(true);
     expect(slot.queryByRole("combobox", { name: "Codex override" })).toBeNull();
@@ -147,24 +196,28 @@ describe("settings sections", () => {
       startedAt: "2026-01-01T00:00:01.000Z",
       finishedAt: null,
     };
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () =>
-          installStarted
-            ? {
-                ...baseState,
-                hosts: baseState.hosts.map((host) =>
-                  host.id === "host_2" ? { ...host, install: runningInstall } : host,
-                ),
-              }
-            : baseState,
-        installDriver: (input: unknown) => {
-          installCalls.push(input);
-          installStarted = true;
-          return runningInstall;
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () =>
+            installStarted
+              ? {
+                  ...baseState,
+                  hosts: baseState.hosts.map((host) =>
+                    host.id === "host_2" ? { ...host, install: runningInstall } : host,
+                  ),
+                }
+              : baseState,
+          installDriver: (input: unknown) => {
+            installCalls.push(input);
+            installStarted = true;
+            return runningInstall;
+          },
         },
       },
-    });
+    );
 
     fireEvent.click(await slot.findByRole("button", { name: "Install Cua Driver…" }));
     await slot.findByRole("dialog", { name: "Install Cua Driver on build-box" });
@@ -176,7 +229,9 @@ describe("settings sections", () => {
     fireEvent.click(await slot.findByRole("button", { name: "Install Cua Driver…" }));
     fireEvent.click(await slot.findByRole("button", { name: "Run installer" }));
     await waitFor(() => expect(installCalls).toEqual([{ hostId: "host_2" }]));
-    const progress = await slot.findByRole("progressbar", { name: "Estimated installation progress" });
+    const progress = await slot.findByRole("progressbar", {
+      name: "Estimated installation progress",
+    });
     expect(progress.getAttribute("aria-valuenow")).toBe("20");
     fireEvent.click(await slot.findByRole("button", { name: /Installation details/ }));
     await slot.findByText("Downloading install.sh");
@@ -189,11 +244,15 @@ describe("settings sections", () => {
   it("groups machines into one connected list card", async () => {
     const app = await loadPluginApp(() => import("./app"));
     const section = app.settingsSections.find((candidate) => candidate.id === "driver-machines")!;
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => baseState,
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => baseState,
+        },
       },
-    });
+    );
 
     const machineList = await slot.findByRole("list", { name: "Machines" });
     const machineRows = machineList.querySelectorAll(":scope > [data-machine-row]");
@@ -201,7 +260,9 @@ describe("settings sections", () => {
     expect(machineList.classList.contains("border")).toBe(true);
     expect(machineList.classList.contains("divide-y")).toBe(true);
     expect(machineRows).toHaveLength(2);
-    expect(Array.from(machineRows).every((row) => !row.classList.contains("rounded-lg"))).toBe(true);
+    expect(Array.from(machineRows).every((row) => !row.classList.contains("rounded-lg"))).toBe(
+      true,
+    );
     expect(Array.from(machineRows).every((row) => !row.classList.contains("border"))).toBe(true);
     slot.lifecycle.unmount();
   });
@@ -210,15 +271,19 @@ describe("settings sections", () => {
     const app = await loadPluginApp(() => import("./app"));
     const section = app.settingsSections.find((candidate) => candidate.id === "driver-machines")!;
     const grantCalls: unknown[] = [];
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => ({ ...baseState, hosts: [baseState.hosts[0]] }),
-        grantPermissions: (input: unknown) => {
-          grantCalls.push(input);
-          return { ok: true, output: "Permission flow complete." };
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => ({ ...baseState, hosts: [baseState.hosts[0]] }),
+          grantPermissions: (input: unknown) => {
+            grantCalls.push(input);
+            return { ok: true, output: "Permission flow complete." };
+          },
         },
       },
-    });
+    );
 
     const machine = await slot.findByRole("button", { name: /^laptop setup, online/ });
     const machineRegion = document.getElementById(machine.getAttribute("aria-controls")!);
@@ -229,7 +294,9 @@ describe("settings sections", () => {
     expect(machineRegion?.classList.contains("transition-[grid-template-rows]")).toBe(true);
     expect(machineRegion?.classList.contains("grid-rows-[1fr]")).toBe(true);
     expect(machineRegion?.classList.contains("motion-reduce:transition-none")).toBe(true);
-    expect(machineRegion?.firstElementChild?.classList.contains("transition-[opacity,transform]")).toBe(true);
+    expect(
+      machineRegion?.firstElementChild?.classList.contains("transition-[opacity,transform]"),
+    ).toBe(true);
     expect(await slot.findByRole("list", { name: "Setup checklist for laptop" })).toBeTruthy();
     expect(slot.queryByText("macOS may ask once when the first screenshot is taken")).toBeNull();
     const hint = await slot.findByRole("button", { name: "About Direct screen capture" });
@@ -237,7 +304,9 @@ describe("settings sections", () => {
     expect(hint.classList.contains("group-hover/row:opacity-100")).toBe(true);
     expect(hint.closest("li")?.classList.contains("group/row")).toBe(true);
     fireEvent.focus(hint);
-    expect((await slot.findByRole("tooltip")).textContent).toContain("macOS may ask once when the first screenshot is taken");
+    expect((await slot.findByRole("tooltip")).textContent).toContain(
+      "macOS may ask once when the first screenshot is taken",
+    );
     fireEvent.blur(hint);
     expect(slot.queryByText("Available to bb")).toBeNull();
     expect(slot.queryByText("Allowed for CuaDriver.app")).toBeNull();
@@ -251,7 +320,9 @@ describe("settings sections", () => {
     expect(refreshButton.classList.contains("rounded-full")).toBe(true);
 
     fireEvent.click(machine);
-    await waitFor(() => expect(slot.queryByRole("list", { name: "Setup checklist for laptop" })).toBeNull());
+    await waitFor(() =>
+      expect(slot.queryByRole("list", { name: "Setup checklist for laptop" })).toBeNull(),
+    );
     expect(machine.classList.contains("rounded-md")).toBe(true);
     expect(machineRegion?.getAttribute("data-state")).toBe("closed");
     expect(machineRegion?.getAttribute("aria-hidden")).toBe("true");
@@ -276,7 +347,11 @@ describe("settings sections", () => {
         updateAvailable: true,
       },
     };
-    const slot = renderSlot(section, {}, { rpc: { getState: () => ({ ...baseState, hosts: [outdated] }) } });
+    const slot = renderSlot(
+      section,
+      {},
+      { rpc: { getState: () => ({ ...baseState, hosts: [outdated] }) } },
+    );
 
     const machine = await slot.findByRole("button", { name: /^laptop setup/ });
     if (machine.getAttribute("aria-expanded") !== "true") fireEvent.click(machine);
@@ -305,11 +380,15 @@ describe("settings sections", () => {
         tail: ["Installer failed"],
       },
     };
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => ({ ...baseState, hosts: [offlineHost] }),
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => ({ ...baseState, hosts: [offlineHost] }),
+        },
       },
-    });
+    );
 
     expect(await slot.findByText("offline-mac")).toBeTruthy();
     expect(slot.queryByText("macOS")).toBeNull();
@@ -338,27 +417,43 @@ describe("settings sections", () => {
         error: "Cua Driver could not connect.",
       },
     };
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => ({ ...baseState, hosts: [erroredHost] }),
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => ({ ...baseState, hosts: [erroredHost] }),
+        },
       },
-    });
+    );
 
     const summary = await slot.findByText(/Setup needs attention/);
     expect(summary.classList.contains("text-warning-text")).toBe(true);
     const requiredBadges = slot.container.querySelectorAll('[data-setup-state="required"]');
     expect(requiredBadges.length).toBeGreaterThan(0);
-    expect(Array.from(requiredBadges).every((badge) => badge.firstElementChild?.classList.contains("bg-background"))).toBe(true);
+    expect(
+      Array.from(requiredBadges).every((badge) =>
+        badge.firstElementChild?.classList.contains("bg-background"),
+      ),
+    ).toBe(true);
     const readyBadges = slot.container.querySelectorAll('[data-setup-state="complete"]');
     expect(readyBadges.length).toBeGreaterThan(0);
     expect(Array.from(readyBadges).every((badge) => badge.textContent === "")).toBe(true);
-    expect(Array.from(readyBadges).every((badge) => badge.getAttribute("aria-label") === "Ready")).toBe(true);
     expect(
-      Array.from(readyBadges).every((badge) => badge.firstElementChild?.querySelector("svg")?.classList.contains("text-success/60")),
+      Array.from(readyBadges).every((badge) => badge.getAttribute("aria-label") === "Ready"),
+    ).toBe(true);
+    expect(
+      Array.from(readyBadges).every((badge) =>
+        badge.firstElementChild?.querySelector("svg")?.classList.contains("text-success/60"),
+      ),
     ).toBe(true);
     const alert = await slot.findByRole("alert");
     expect(alert.querySelector(".text-destructive")).toBeTruthy();
-    expect((await slot.findByText("Cua Driver could not connect.")).classList.contains("text-muted-foreground")).toBe(true);
+    expect(
+      (await slot.findByText("Cua Driver could not connect.")).classList.contains(
+        "text-muted-foreground",
+      ),
+    ).toBe(true);
     slot.lifecycle.unmount();
   });
 
@@ -373,11 +468,15 @@ describe("settings sections", () => {
         permissions: { accessibility: true, screenRecording: true, directCapture: "granted" },
       },
     };
-    const slot = renderSlot(section, {}, {
-      rpc: {
-        getState: () => ({ ...baseState, hosts: [readyHost] }),
+    const slot = renderSlot(
+      section,
+      {},
+      {
+        rpc: {
+          getState: () => ({ ...baseState, hosts: [readyHost] }),
+        },
       },
-    });
+    );
 
     const machine = await slot.findByRole("button", { name: /^laptop setup, online, Ready/ });
     expect(machine.textContent).not.toContain("macOS");
@@ -386,7 +485,7 @@ describe("settings sections", () => {
     const onlineDot = machine.querySelector('[data-machine-connection="online"]');
     expect(onlineDot?.querySelector(".bg-success")).toBeTruthy();
     expect(onlineDot?.querySelector(".motion-safe\\:animate-pulse")).toBeTruthy();
-    const summaryLabel = machine.querySelector('[data-machine-summary]');
+    const summaryLabel = machine.querySelector("[data-machine-summary]");
     expect(summaryLabel?.textContent).toBe("Ready");
     expect(summaryLabel?.querySelector("svg")).toBeNull();
     expect(machine.querySelector('[data-setup-state="complete"]')).toBeNull();
@@ -396,7 +495,9 @@ describe("settings sections", () => {
     const readyBadges = slot.container.querySelectorAll('[data-setup-state="complete"]');
     expect(readyBadges.length).toBeGreaterThan(1);
     expect(Array.from(readyBadges).every((badge) => badge.textContent === "")).toBe(true);
-    expect(Array.from(readyBadges).every((badge) => badge.getAttribute("aria-label") === "Ready")).toBe(true);
+    expect(
+      Array.from(readyBadges).every((badge) => badge.getAttribute("aria-label") === "Ready"),
+    ).toBe(true);
     slot.lifecycle.unmount();
   });
 
@@ -404,8 +505,12 @@ describe("settings sections", () => {
     const app = await loadPluginApp(() => import("./app"));
     const section = app.settingsSections.find((candidate) => candidate.id === "about")!;
     const slot = renderSlot(section, {}, { rpc: {} });
-    expect((await slot.findByRole("link", { name: "Learn about Cua Driver" })).getAttribute("href")).toBe("https://cua.ai/docs");
-    expect((await slot.findByRole("link", { name: "View Cua on GitHub" })).getAttribute("href")).toBe("https://github.com/trycua/cua");
+    expect(
+      (await slot.findByRole("link", { name: "Learn about Cua Driver" })).getAttribute("href"),
+    ).toBe("https://cua.ai/docs");
+    expect(
+      (await slot.findByRole("link", { name: "View Cua on GitHub" })).getAttribute("href"),
+    ).toBe("https://github.com/trycua/cua");
     slot.lifecycle.unmount();
   });
 });

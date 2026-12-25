@@ -45,7 +45,7 @@ const SETTINGS_PATH = "/settings/plugins/hands";
 
 export const INSTALL_INSTRUCTIONS = [
   "Install Cua Driver on the machine that runs this thread:",
-  "  macOS/Linux: /bin/bash -c \"$(curl -fsSL https://cua.ai/driver/install.sh)\"",
+  '  macOS/Linux: /bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"',
   "  Windows:     irm https://cua.ai/driver/install.ps1 | iex",
   "Then run `cua-driver doctor`. On macOS also run `cua-driver permissions grant` and approve Accessibility and Screen Recording.",
   "Docs: https://cua.ai/docs/how-to-guides/driver/install",
@@ -76,7 +76,9 @@ const hostViewSchema = z
 const stateSchema = z
   .object({
     mode: z.enum(ROUTING_MODES),
-    groups: z.object({ browser: z.boolean(), clipboard: z.boolean(), passthrough: z.boolean() }).strict(),
+    groups: z
+      .object({ browser: z.boolean(), clipboard: z.boolean(), passthrough: z.boolean() })
+      .strict(),
     providers: z.array(providerViewSchema),
     hosts: z.array(hostViewSchema),
     toolNames: z.array(z.string()),
@@ -87,7 +89,9 @@ export const rpcContract = defineRpcContract({
   getState: { input: z.null(), output: stateSchema },
   setMode: { input: z.object({ mode: z.enum(ROUTING_MODES) }).strict(), output: stateSchema },
   setOverride: {
-    input: z.object({ providerId: z.string().min(1), override: z.enum(PROVIDER_OVERRIDES) }).strict(),
+    input: z
+      .object({ providerId: z.string().min(1), override: z.enum(PROVIDER_OVERRIDES) })
+      .strict(),
     output: stateSchema,
   },
   refreshStatus: {
@@ -144,7 +148,8 @@ function readinessLine(status: DriverStatus | null): string {
   if (status === null) {
     return `Cua Driver readiness on this machine is unknown; call cua_status before the first desktop action. Setup: ${SETTINGS_PATH}`;
   }
-  if (!status.installed) return `Cua Driver is NOT installed on this machine. ${INSTALL_INSTRUCTIONS}`;
+  if (!status.installed)
+    return `Cua Driver is NOT installed on this machine. ${INSTALL_INSTRUCTIONS}`;
   const parts = [`Cua Driver ${status.version ?? "(unknown version)"} is installed.`];
   const missing = missingMacPermissions(status);
   if (missing.length > 0) {
@@ -152,9 +157,14 @@ function readinessLine(status: DriverStatus | null): string {
       `macOS permissions are missing or unconfirmed: ${missing.join(", ")}. Open ${SETTINGS_PATH}, expand this machine, and select Grant macOS permissions.`,
     );
   }
-  if (status.daemonRunning === false) parts.push("The driver service was not running at last check; the first call starts it on demand.");
+  if (status.daemonRunning === false)
+    parts.push(
+      "The driver service was not running at last check; the first call starts it on demand.",
+    );
   if (status.updateAvailable === true && status.latestVersion !== null) {
-    parts.push(`Cua Driver ${status.latestVersion} is available; tell the user they can update from ${SETTINGS_PATH} or with \`bb hands update --yes\`.`);
+    parts.push(
+      `Cua Driver ${status.latestVersion} is available; tell the user they can update from ${SETTINGS_PATH} or with \`bb hands update --yes\`.`,
+    );
   }
   return parts.join(" ");
 }
@@ -215,10 +225,17 @@ export function forwardableArguments(
 }
 
 /** True when a browser_prepare call asks to attach to a person's own signed-in profile. */
-export function requestsExistingProfile(tool: string, args: Readonly<Record<string, unknown>>): boolean {
+export function requestsExistingProfile(
+  tool: string,
+  args: Readonly<Record<string, unknown>>,
+): boolean {
   if (tool !== "browser_prepare") return false;
   const strategy = args.strategy;
-  return typeof strategy === "object" && strategy !== null && (strategy as { kind?: unknown }).kind === "existing_profile";
+  return (
+    typeof strategy === "object" &&
+    strategy !== null &&
+    (strategy as { kind?: unknown }).kind === "existing_profile"
+  );
 }
 
 /**
@@ -243,7 +260,8 @@ export default async function plugin(bb: BbPluginApi) {
     browserTools: {
       type: "boolean",
       label: "Browser tools",
-      description: "Expose typed Chrome, Edge, and Electron page tools (get_browser_state, browser_prepare, browser_cdp).",
+      description:
+        "Expose typed Chrome, Edge, and Electron page tools (get_browser_state, browser_prepare, browser_cdp).",
       default: true,
     },
     clipboardTools: {
@@ -255,7 +273,8 @@ export default async function plugin(bb: BbPluginApi) {
     passthroughTools: {
       type: "boolean",
       label: "Passthrough tools",
-      description: "Expose cua_call and cua_describe so agents can reach every upstream tool, including recording and the agent cursor.",
+      description:
+        "Expose cua_call and cua_describe so agents can reach every upstream tool, including recording and the agent cursor.",
       default: true,
     },
     signedInBrowserProfiles: {
@@ -268,7 +287,8 @@ export default async function plugin(bb: BbPluginApi) {
     sessionPrefix: {
       type: "string",
       label: "Session label prefix",
-      description: "Each active bb thread run gets its own Cua session label beginning with <prefix>-<threadId>, shown in the agent cursor badge.",
+      description:
+        "Each active bb thread run gets its own Cua session label beginning with <prefix>-<threadId>, shown in the agent cursor badge.",
       default: "bb",
     },
   });
@@ -282,7 +302,9 @@ export default async function plugin(bb: BbPluginApi) {
     sessionPrefix: string;
   }): SettingsSnapshot {
     return {
-      mode: ROUTING_MODES.includes(values.mode as RoutingMode) ? (values.mode as RoutingMode) : DEFAULT_POLICY.mode,
+      mode: ROUTING_MODES.includes(values.mode as RoutingMode)
+        ? (values.mode as RoutingMode)
+        : DEFAULT_POLICY.mode,
       browserTools: values.browserTools,
       clipboardTools: values.clipboardTools,
       passthroughTools: values.passthroughTools,
@@ -309,7 +331,10 @@ export default async function plugin(bb: BbPluginApi) {
   const sessionEpoch = Date.now().toString(36);
   let sessionCounter = 0;
   /** tools/list as each machine reported it, keyed by host, for per-session schemas. */
-  const liveSchemas = new Map<string, { version: string | null; schemas: Map<string, Record<string, unknown>> }>();
+  const liveSchemas = new Map<
+    string,
+    { version: string | null; schemas: Map<string, Record<string, unknown>> }
+  >();
 
   function grants(): DriverGrant[] {
     return snapshot.signedInBrowserProfiles ? ["existing-profile"] : [];
@@ -322,7 +347,10 @@ export default async function plugin(bb: BbPluginApi) {
     }
   }
 
-  function rememberSchemas(hostId: string, tools: ReadonlyArray<{ name: string; inputSchema: Record<string, unknown> }>): void {
+  function rememberSchemas(
+    hostId: string,
+    tools: ReadonlyArray<{ name: string; inputSchema: Record<string, unknown> }>,
+  ): void {
     liveSchemas.set(hostId, {
       version: statusCache.get(hostId)?.version ?? null,
       schemas: new Map(
@@ -335,7 +363,11 @@ export default async function plugin(bb: BbPluginApi) {
   }
 
   async function listHostTools(hostId: string, signal?: AbortSignal) {
-    const result = await host.call("listTools", { grants: grants() }, { hostId, ...(signal ? { signal } : {}) });
+    const result = await host.call(
+      "listTools",
+      { grants: grants() },
+      { hostId, ...(signal ? { signal } : {}) },
+    );
     rememberSchemas(hostId, result.tools);
     return result;
   }
@@ -345,7 +377,10 @@ export default async function plugin(bb: BbPluginApi) {
     if (parsed.success) statusCache.set(key.slice(STATUS_KEY_PREFIX.length), parsed.data);
   }
 
-  const host = bb.hosts.experimental_client({ contract: hostContract, experimental_signals: hostSignals });
+  const host = bb.hosts.experimental_client({
+    contract: hostContract,
+    experimental_signals: hostSignals,
+  });
 
   host.experimental_onSignal("connectionChanged", ({ hostId, payload }) => {
     if (!payload.connected) forgetHostSessions(hostId);
@@ -402,8 +437,16 @@ export default async function plugin(bb: BbPluginApi) {
     return snapshot.passthroughTools ? names : [...names, "cua_status"];
   }
 
-  async function refreshStatus(hostId: string, probeDaemon: boolean, signal?: AbortSignal): Promise<DriverStatus> {
-    const status = await host.call("status", { probeDaemon }, { hostId, ...(signal ? { signal } : {}) });
+  async function refreshStatus(
+    hostId: string,
+    probeDaemon: boolean,
+    signal?: AbortSignal,
+  ): Promise<DriverStatus> {
+    const status = await host.call(
+      "status",
+      { probeDaemon },
+      { hostId, ...(signal ? { signal } : {}) },
+    );
     statusCache.set(hostId, status);
     statusRefreshedAt.set(hostId, Date.now());
     await bb.storage.kv.set(`${STATUS_KEY_PREFIX}${hostId}`, status);
@@ -438,7 +481,10 @@ export default async function plugin(bb: BbPluginApi) {
     const active = activeSessions.get(threadId);
     if (active?.hostId === hostId) return active.label;
     sessionCounter += 1;
-    const label = sessionLabel(snapshot.sessionPrefix, `${threadId}-${sessionEpoch}-${sessionCounter.toString(36)}`);
+    const label = sessionLabel(
+      snapshot.sessionPrefix,
+      `${threadId}-${sessionEpoch}-${sessionCounter.toString(36)}`,
+    );
     activeSessions.set(threadId, { hostId, label });
     return label;
   }
@@ -473,7 +519,12 @@ export default async function plugin(bb: BbPluginApi) {
   async function statusForTool(hostId: string, signal?: AbortSignal): Promise<DriverStatus> {
     const cached = statusCache.get(hostId);
     const refreshedAt = statusRefreshedAt.get(hostId);
-    if (cached !== undefined && refreshedAt !== undefined && Date.now() - refreshedAt < STATUS_FRESH_MS) return cached;
+    if (
+      cached !== undefined &&
+      refreshedAt !== undefined &&
+      Date.now() - refreshedAt < STATUS_FRESH_MS
+    )
+      return cached;
     return refreshStatus(hostId, true, signal);
   }
 
@@ -522,31 +573,55 @@ export default async function plugin(bb: BbPluginApi) {
     try {
       if (entry.name === "cua_status") {
         const status = await refreshStatus(hostId, true, context.signal);
-        return { content: [{ type: "text", text: `${readinessLine(status)}\n\n${JSON.stringify(status, null, 2)}` }], isError: false };
+        return {
+          content: [
+            {
+              type: "text",
+              text: `${readinessLine(status)}\n\n${JSON.stringify(status, null, 2)}`,
+            },
+          ],
+          isError: false,
+        };
       }
       if (entry.name === "cua_describe") {
         const { tools } = await listHostTools(hostId, context.signal);
         const wanted = typeof args.tool === "string" ? args.tool : null;
         if (wanted === null) {
           return {
-            content: [{ type: "text", text: tools.map((tool) => `${tool.name}: ${tool.description.split("\n")[0] ?? ""}`).join("\n") }],
+            content: [
+              {
+                type: "text",
+                text: tools
+                  .map((tool) => `${tool.name}: ${tool.description.split("\n")[0] ?? ""}`)
+                  .join("\n"),
+              },
+            ],
             isError: false,
           };
         }
         const found = tools.find((tool) => tool.name === wanted);
         if (found === undefined) return failure(`Cua Driver has no tool named ${wanted}.`);
-        return { content: [{ type: "text", text: JSON.stringify(found, null, 2) }], isError: false };
+        return {
+          content: [{ type: "text", text: JSON.stringify(found, null, 2) }],
+          isError: false,
+        };
       }
       if (entry.name === "cua_call") {
         const upstream = typeof args.tool === "string" ? args.tool : "";
         const forwarded =
-          typeof args.arguments === "object" && args.arguments !== null ? (args.arguments as Record<string, unknown>) : {};
+          typeof args.arguments === "object" && args.arguments !== null
+            ? (args.arguments as Record<string, unknown>)
+            : {};
         return await callConfiguredDriver(hostId, upstream, forwarded, context);
       }
       if (entry.upstream === null) return failure(`Tool ${toolName} has no upstream mapping.`);
       const result = await callConfiguredDriver(hostId, entry.upstream, args, context);
       const version = statusCache.get(hostId)?.version ?? null;
-      if (version !== null && version !== UPSTREAM_DRIVER_VERSION && liveSchemas.get(hostId)?.version !== version) {
+      if (
+        version !== null &&
+        version !== UPSTREAM_DRIVER_VERSION &&
+        liveSchemas.get(hostId)?.version !== version
+      ) {
         void listHostTools(hostId).catch((error: unknown) =>
           bb.log.debug(`reading tools/list from ${hostId} failed: ${errorMessage(error)}`),
         );
@@ -580,7 +655,10 @@ export default async function plugin(bb: BbPluginApi) {
    * snapshot while the machine runs the version it was taken from, otherwise
    * that machine's own tools/list once it has been read.
    */
-  function toolSelection(name: string, hostId: string): string | { name: string; parameters: Record<string, unknown> } {
+  function toolSelection(
+    name: string,
+    hostId: string,
+  ): string | { name: string; parameters: Record<string, unknown> } {
     const entry = CATALOG_BY_NAME.get(name);
     if (entry === undefined || entry.upstream === null) return name;
     const version = statusCache.get(hostId)?.version ?? null;
@@ -611,7 +689,11 @@ export default async function plugin(bb: BbPluginApi) {
     const [providers, hosts] = await Promise.all([bb.sdk.providers.list(), bb.sdk.hosts.list()]);
     return {
       mode: current.mode,
-      groups: { browser: snapshot.browserTools, clipboard: snapshot.clipboardTools, passthrough: snapshot.passthroughTools },
+      groups: {
+        browser: snapshot.browserTools,
+        clipboard: snapshot.clipboardTools,
+        passthrough: snapshot.passthroughTools,
+      },
       providers: providers.map((provider) => {
         const decision = resolveProviderDecision(current, provider.id);
         return {
@@ -707,16 +789,49 @@ export default async function plugin(bb: BbPluginApi) {
 
   bb.cli.register({
     name: "hands",
-    summary: "Desktop and browser control through Cua Driver: readiness, routing policy, and raw tool calls",
+    summary:
+      "Desktop and browser control through Cua Driver: readiness, routing policy, and raw tool calls",
     commands: [
-      { name: "status", summary: "Show Cua Driver readiness for a machine", usage: "bb hands status [--host <id>] [--json]" },
-      { name: "policy", summary: "Show or set per-provider routing overrides", usage: "bb hands policy [<providerId> <cua|native|off|inherit>] [--json]" },
-      { name: "mode", summary: "Set the routing mode", usage: "bb hands mode <prefer-native|cua-everywhere|off>" },
-      { name: "tools", summary: "List the upstream Cua Driver tool catalog", usage: "bb hands tools [--host <id>]" },
-      { name: "call", summary: "Call any Cua Driver tool with JSON arguments", usage: "bb hands call <tool> [<json-args>] [--host <id>]" },
-      { name: "install", summary: "Run Cua's official installer on a machine (requires --yes)", usage: "bb hands install --yes [--host <id>]" },
-      { name: "update", summary: "Update Cua Driver to the newest release on its channel (requires --yes)", usage: "bb hands update --yes [--host <id>]" },
-      { name: "grant", summary: "Request macOS Accessibility and Screen Recording for CuaDriver.app", usage: "bb hands grant [--host <id>]" },
+      {
+        name: "status",
+        summary: "Show Cua Driver readiness for a machine",
+        usage: "bb hands status [--host <id>] [--json]",
+      },
+      {
+        name: "policy",
+        summary: "Show or set per-provider routing overrides",
+        usage: "bb hands policy [<providerId> <cua|native|off|inherit>] [--json]",
+      },
+      {
+        name: "mode",
+        summary: "Set the routing mode",
+        usage: "bb hands mode <prefer-native|cua-everywhere|off>",
+      },
+      {
+        name: "tools",
+        summary: "List the upstream Cua Driver tool catalog",
+        usage: "bb hands tools [--host <id>]",
+      },
+      {
+        name: "call",
+        summary: "Call any Cua Driver tool with JSON arguments",
+        usage: "bb hands call <tool> [<json-args>] [--host <id>]",
+      },
+      {
+        name: "install",
+        summary: "Run Cua's official installer on a machine (requires --yes)",
+        usage: "bb hands install --yes [--host <id>]",
+      },
+      {
+        name: "update",
+        summary: "Update Cua Driver to the newest release on its channel (requires --yes)",
+        usage: "bb hands update --yes [--host <id>]",
+      },
+      {
+        name: "grant",
+        summary: "Request macOS Accessibility and Screen Recording for CuaDriver.app",
+        usage: "bb hands grant [--host <id>]",
+      },
     ],
     async run(argv, ctx) {
       const json = argv.includes("--json");
@@ -725,7 +840,10 @@ export default async function plugin(bb: BbPluginApi) {
       const explicitHost = hostFlag >= 0 ? argv[hostFlag + 1] : undefined;
       const args = argv.filter(
         (arg, index) =>
-          arg !== "--json" && arg !== "--yes" && arg !== "--host" && (hostFlag < 0 || index !== hostFlag + 1),
+          arg !== "--json" &&
+          arg !== "--yes" &&
+          arg !== "--host" &&
+          (hostFlag < 0 || index !== hostFlag + 1),
       );
       const [command, ...rest] = args;
       async function targetHost(): Promise<string> {
@@ -736,13 +854,21 @@ export default async function plugin(bb: BbPluginApi) {
       try {
         if (command === "status") {
           const status = await refreshStatus(await targetHost(), true);
-          return { exitCode: 0, stdout: json ? JSON.stringify(status) : `${readinessLine(status)}\n${JSON.stringify(status, null, 2)}` };
+          return {
+            exitCode: 0,
+            stdout: json
+              ? JSON.stringify(status)
+              : `${readinessLine(status)}\n${JSON.stringify(status, null, 2)}`,
+          };
         }
         if (command === "policy") {
           if (rest.length === 2) {
             const [providerId, override] = rest;
             if (!PROVIDER_OVERRIDES.includes(override as ProviderOverride)) {
-              return { exitCode: 1, stderr: `Override must be one of ${PROVIDER_OVERRIDES.join(", ")}.` };
+              return {
+                exitCode: 1,
+                stderr: `Override must be one of ${PROVIDER_OVERRIDES.join(", ")}.`,
+              };
             }
             await saveOverride(providerId!, override as ProviderOverride);
           } else if (rest.length !== 0) {
@@ -750,9 +876,13 @@ export default async function plugin(bb: BbPluginApi) {
           }
           const state = await buildState();
           const lines = state.providers.map(
-            (provider) => `${provider.id.padEnd(16)} ${provider.decision.padEnd(7)} override=${provider.override}${provider.native ? " (native computer use)" : ""}`,
+            (provider) =>
+              `${provider.id.padEnd(16)} ${provider.decision.padEnd(7)} override=${provider.override}${provider.native ? " (native computer use)" : ""}`,
           );
-          return { exitCode: 0, stdout: json ? JSON.stringify(state) : [`mode: ${state.mode}`, ...lines].join("\n") };
+          return {
+            exitCode: 0,
+            stdout: json ? JSON.stringify(state) : [`mode: ${state.mode}`, ...lines].join("\n"),
+          };
         }
         if (command === "mode") {
           const mode = rest[0];
@@ -766,7 +896,11 @@ export default async function plugin(bb: BbPluginApi) {
           const { tools } = await listHostTools(await targetHost());
           return {
             exitCode: 0,
-            stdout: json ? JSON.stringify(tools) : tools.map((tool) => `${tool.name}: ${tool.description.split("\n")[0] ?? ""}`).join("\n"),
+            stdout: json
+              ? JSON.stringify(tools)
+              : tools
+                  .map((tool) => `${tool.name}: ${tool.description.split("\n")[0] ?? ""}`)
+                  .join("\n"),
           };
         }
         if (command === "call") {
@@ -787,20 +921,30 @@ export default async function plugin(bb: BbPluginApi) {
             ctx.threadId === undefined ? {} : { threadId: ctx.threadId },
           );
           const text = result.content
-            .map((part) => (part.type === "text" ? part.text : `[image ${part.mimeType}, ${part.data.length} base64 chars]`))
+            .map((part) =>
+              part.type === "text"
+                ? part.text
+                : `[image ${part.mimeType}, ${part.data.length} base64 chars]`,
+            )
             .join("\n");
           return { exitCode: result.isError ? 1 : 0, stdout: json ? JSON.stringify(result) : text };
         }
         if (command === "update") {
           const hostId = await targetHost();
           const status = await refreshStatus(hostId, true);
-          if (!status.installed) return { exitCode: 1, stderr: "Cua Driver is not installed on that machine; run `bb hands install --yes` first." };
+          if (!status.installed)
+            return {
+              exitCode: 1,
+              stderr:
+                "Cua Driver is not installed on that machine; run `bb hands install --yes` first.",
+            };
           if (status.updateAvailable !== true) {
             return {
               exitCode: 0,
-              stdout: status.updateAvailable === false
-                ? `Cua Driver ${status.version ?? ""} is already the newest release.`
-                : "Could not check for a newer Cua Driver release; try again later.",
+              stdout:
+                status.updateAvailable === false
+                  ? `Cua Driver ${status.version ?? ""} is already the newest release.`
+                  : "Could not check for a newer Cua Driver release; try again later.",
             };
           }
           if (!yes) {
@@ -838,7 +982,10 @@ export default async function plugin(bb: BbPluginApi) {
         }
         if (command === "grant") {
           const result = await grantPermissions(await targetHost());
-          return { exitCode: result.ok ? 0 : 1, stdout: json ? JSON.stringify(result) : result.output };
+          return {
+            exitCode: result.ok ? 0 : 1,
+            stdout: json ? JSON.stringify(result) : result.output,
+          };
         }
         return { exitCode: command === undefined || command === "help" ? 0 : 1, stdout: USAGE };
       } catch (error) {
@@ -857,7 +1004,9 @@ export default async function plugin(bb: BbPluginApi) {
         { name: "end_session", arguments: {}, session: active.label, grants: grants() },
         { hostId: active.hostId },
       )
-      .catch((error: unknown) => bb.log.debug(`end_session for ${threadId} failed: ${errorMessage(error)}`));
+      .catch((error: unknown) =>
+        bb.log.debug(`end_session for ${threadId} failed: ${errorMessage(error)}`),
+      );
   }
   bb.events.on("thread.idle", ({ thread }) => endSession(thread.id));
   bb.events.on("thread.failed", ({ thread }) => endSession(thread.id));

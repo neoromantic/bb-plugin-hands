@@ -19,12 +19,19 @@ const binary = process.env.CUA_DRIVER_BIN ?? "cua-driver";
 // `CUA_DRIVER_MCP_ARGS=--direct` reads a binary that is not the installed one
 // without going through the running service.
 const mcpArgs = ["--legacy-mcp", ...(process.env.CUA_DRIVER_MCP_ARGS?.split(" ") ?? [])];
-const outputPath = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "upstream-schemas.generated.ts");
+const outputPath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "src",
+  "upstream-schemas.generated.ts",
+);
 
 function firstSentence(text) {
   const flat = String(text).replace(/\s+/g, " ").trim();
   const sentence = /^(.+?[.!?])(\s|$)/.exec(flat)?.[1] ?? flat;
-  return sentence.length > DESCRIPTION_LIMIT ? `${sentence.slice(0, DESCRIPTION_LIMIT - 1)}…` : sentence;
+  return sentence.length > DESCRIPTION_LIMIT
+    ? `${sentence.slice(0, DESCRIPTION_LIMIT - 1)}…`
+    : sentence;
 }
 
 function compact(schema) {
@@ -71,7 +78,9 @@ function listTools() {
         capabilities: {},
         clientInfo: { name: "bb-plugin-hands-sync", version: "0" },
       });
-      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized", params: {} })}\n`);
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized", params: {} })}\n`,
+      );
       const tools = [];
       let cursor;
       do {
@@ -93,7 +102,9 @@ function listTools() {
   });
 }
 
-const version = /(\d+\.\d+\.\d+)/.exec(execFileSync(binary, ["--version"], { encoding: "utf8" }))?.[1];
+const version = /(\d+\.\d+\.\d+)/.exec(
+  execFileSync(binary, ["--version"], { encoding: "utf8" }),
+)?.[1];
 if (version === undefined) throw new Error("could not read the cua-driver version");
 const tools = await listTools();
 const schemas = Object.fromEntries(

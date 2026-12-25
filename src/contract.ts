@@ -128,9 +128,7 @@ export const hostContract = defineRpcContract({
 
 export const hostSignals = {
   connectionChanged: {
-    payload: z
-      .object({ connected: z.boolean(), reason: z.string() })
-      .strict(),
+    payload: z.object({ connected: z.boolean(), reason: z.string() }).strict(),
   },
   installChanged: {
     payload: installStateSchema,

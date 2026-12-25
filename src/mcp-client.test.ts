@@ -55,9 +55,17 @@ describe("McpStdioClient", () => {
 
     const list = client.listTools();
     await flush();
-    fake.reply({ jsonrpc: "2.0", id: 2, result: { tools: [{ name: "click", inputSchema: { type: "object" } }], nextCursor: "c1" } });
+    fake.reply({
+      jsonrpc: "2.0",
+      id: 2,
+      result: { tools: [{ name: "click", inputSchema: { type: "object" } }], nextCursor: "c1" },
+    });
     await flush();
-    fake.reply({ jsonrpc: "2.0", id: 3, result: { tools: [{ name: "type_text", description: "t" }] } });
+    fake.reply({
+      jsonrpc: "2.0",
+      id: 3,
+      result: { tools: [{ name: "type_text", description: "t" }] },
+    });
     const tools = await list;
     expect(tools.map((tool) => tool.name)).toEqual(["click", "type_text"]);
     expect(tools[1]?.inputSchema).toEqual({ type: "object" });
@@ -87,7 +95,11 @@ describe("McpStdioClient", () => {
       jsonrpc: "2.0",
       id: 1,
       result: {
-        content: [{ type: "text", text: "tree" }, { type: "image", data: "AAAA", mimeType: "image/png" }, "junk"],
+        content: [
+          { type: "text", text: "tree" },
+          { type: "image", data: "AAAA", mimeType: "image/png" },
+          "junk",
+        ],
         isError: false,
         structuredContent: { elements: [] },
       },

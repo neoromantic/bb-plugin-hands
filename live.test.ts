@@ -53,16 +53,23 @@ async function livePlugin(settings: Record<string, string | boolean> = {}) {
     experimental_emitSignal: async () => undefined,
     experimental_paths: { tempDir: mkdtempSync(join(tmpdir(), "cua-live-")) },
   };
-  const handlers = hostEntry.handlers as unknown as Record<string, (input: unknown, context: unknown) => unknown>;
+  const handlers = hostEntry.handlers as unknown as Record<
+    string,
+    (input: unknown, context: unknown) => unknown
+  >;
   const { bb, harness } = createFakePluginHost({
     pluginId: "hands",
     settings,
     agentSkillIds: ["hands"],
     sdk: {
-      threads: { get: async () => ({ ...makeThreadResponse({ id: "thr_live" }), environmentId: "env_live" }) },
+      threads: {
+        get: async () => ({ ...makeThreadResponse({ id: "thr_live" }), environmentId: "env_live" }),
+      },
       environments: { get: async () => ({ id: "env_live", hostId: "this-mac" }) },
       hosts: { list: async () => [{ id: "this-mac", name: "this Mac", status: "connected" }] },
-      providers: { list: async () => [{ id: "claude-code", displayName: "Claude Code", available: true }] },
+      providers: {
+        list: async () => [{ id: "claude-code", displayName: "Claude Code", available: true }],
+      },
       plugins: { updateSettings: async () => ({}) },
     },
     experimental_callHostRpc: async ({ method, input }) => {
@@ -83,7 +90,9 @@ async function livePlugin(settings: Record<string, string | boolean> = {}) {
 describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
   it("computes 6 × 7 in Calculator through the plugin's tools", async () => {
     const { call } = await livePlugin();
-    const launched = structuredOf(await call("cua_launch_app", { bundle_id: "com.apple.calculator" }));
+    const launched = structuredOf(
+      await call("cua_launch_app", { bundle_id: "com.apple.calculator" }),
+    );
     const pid = launched.pid as number;
     let windowId = (launched.windows as Array<{ window_id: number }> | undefined)?.[0]?.window_id;
     if (windowId === undefined) {
@@ -105,11 +114,31 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
         let clickedText = "";
         let pressed = false;
         for (let attempt = 0; attempt < 10 && !pressed; attempt += 1) {
-          const state = structuredOf(await call("cua_get_window_state", { pid, window_id: windowId, query, tree_format: "elements" }));
-          const elements = (state.elements ?? []) as Array<{ element_token: string; label?: string; title?: string; description?: string }>;
-          const target = elements.find((element) => [element.label, element.title, element.description].some((value) => pattern.test(value ?? "")));
+          const state = structuredOf(
+            await call("cua_get_window_state", {
+              pid,
+              window_id: windowId,
+              query,
+              tree_format: "elements",
+            }),
+          );
+          const elements = (state.elements ?? []) as Array<{
+            element_token: string;
+            label?: string;
+            title?: string;
+            description?: string;
+          }>;
+          const target = elements.find((element) =>
+            [element.label, element.title, element.description].some((value) =>
+              pattern.test(value ?? ""),
+            ),
+          );
           if (target !== undefined) {
-            const clicked = await call("cua_click", { pid, window_id: windowId, element_token: target.element_token });
+            const clicked = await call("cua_click", {
+              pid,
+              window_id: windowId,
+              element_token: target.element_token,
+            });
             clickedText = textOf(clicked);
             pressed = typeof clicked === "string" || !clicked.isError;
           }
@@ -144,15 +173,24 @@ describe.skipIf(!LIVE)("live against the installed Cua Driver", () => {
     const url = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`;
 
     const { call } = await livePlugin();
-    const prepared = await call("cua_browser_prepare", { allow_launch: true, profile: { mode: "isolated_new" } });
+    const prepared = await call("cua_browser_prepare", {
+      allow_launch: true,
+      profile: { mode: "isolated_new" },
+    });
     const pid = structuredOf(prepared).prepared_pid as number;
     expect(pid, textOf(prepared)).toBeGreaterThan(0);
 
     let bound: Json = {};
     for (let attempt = 0; attempt < 20 && bound.status !== "ok"; attempt += 1) {
-      const windows = structuredOf(await call("cua_list_windows", { pid })).windows as Array<{ window_id: number; layer: number }>;
+      const windows = structuredOf(await call("cua_list_windows", { pid })).windows as Array<{
+        window_id: number;
+        layer: number;
+      }>;
       const window = windows.find((entry) => entry.layer === 0);
-      if (window !== undefined) bound = structuredOf(await call("cua_get_browser_state", { pid, window_id: window.window_id }));
+      if (window !== undefined)
+        bound = structuredOf(
+          await call("cua_get_browser_state", { pid, window_id: window.window_id }),
+        );
       if (bound.status !== "ok") await new Promise((resolve) => setTimeout(resolve, 300));
     }
     expect(bound.status, JSON.stringify(bound)).toBe("ok");

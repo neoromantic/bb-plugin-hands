@@ -22,9 +22,7 @@ export const DEFAULT_POLICY: RoutingPolicy = {
  * Cua tools. Users can override any entry per provider; a bb capability flag
  * (`supportsNativeComputerUse`) would replace this table once bb exposes one.
  */
-export const NATIVE_COMPUTER_USE_PROVIDERS: ReadonlySet<string> = new Set([
-  "codex",
-]);
+export const NATIVE_COMPUTER_USE_PROVIDERS: ReadonlySet<string> = new Set(["codex"]);
 
 export function hasNativeComputerUse(providerId: string): boolean {
   return NATIVE_COMPUTER_USE_PROVIDERS.has(providerId);

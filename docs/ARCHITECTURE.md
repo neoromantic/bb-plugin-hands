@@ -72,11 +72,11 @@ flowchart TD
 
 ## Process model per OS
 
-| OS | What `cua-driver mcp --legacy-mcp` does | Who owns permissions | bb daemon requirement |
-| --- | --- | --- | --- |
-| macOS | proxies to the LaunchServices-launched `CuaDriver.app` daemon over a 0600 Unix socket | `CuaDriver.app` (Accessibility, Screen Recording) | none beyond a logged-in user |
-| Windows | owns the runtime in-process | the interactive session the daemon runs in | daemon must run in an interactive session (not Session 0 / SSH) |
-| Linux (X11/XWayland) | owns the runtime in-process | AT-SPI + X server | daemon inside the graphical session |
+| OS                   | What `cua-driver mcp --legacy-mcp` does                                               | Who owns permissions                              | bb daemon requirement                                           |
+| -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------- |
+| macOS                | proxies to the LaunchServices-launched `CuaDriver.app` daemon over a 0600 Unix socket | `CuaDriver.app` (Accessibility, Screen Recording) | none beyond a logged-in user                                    |
+| Windows              | owns the runtime in-process                                                           | the interactive session the daemon runs in        | daemon must run in an interactive session (not Session 0 / SSH) |
+| Linux (X11/XWayland) | owns the runtime in-process                                                           | AT-SPI + X server                                 | daemon inside the graphical session                             |
 
 ## Lifecycle rules the plugin relies on
 
@@ -130,11 +130,11 @@ setup step and a link to the settings page instead of acting. A
 
 ## Stored data
 
-| Where | Key | Value |
-| --- | --- | --- |
-| BB settings | `mode`, `browserTools`, `clipboardTools`, `passthroughTools`, `signedInBrowserProfiles`, `sessionPrefix` | see the README |
-| Plugin storage | `policy-overrides` | provider id to `cua`, `native` or `off`; `inherit` is removed |
-| Plugin storage | `driver-status:<hostId>` | the last readiness check of that machine |
+| Where          | Key                                                                                                      | Value                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| BB settings    | `mode`, `browserTools`, `clipboardTools`, `passthroughTools`, `signedInBrowserProfiles`, `sessionPrefix` | see the README                                                |
+| Plugin storage | `policy-overrides`                                                                                       | provider id to `cua`, `native` or `off`; `inherit` is removed |
+| Plugin storage | `driver-status:<hostId>`                                                                                 | the last readiness check of that machine                      |
 
 Provider ids are dynamic because plugins add providers, so overrides live in
 plugin storage instead of declared settings.

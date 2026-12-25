@@ -67,14 +67,18 @@ interface InstallContext {
   lifecycle: { signal: AbortSignal };
 }
 
-export function candidateBinaryPaths(deps: Pick<HostDependencies, "platform" | "env" | "homeDir">): string[] {
+export function candidateBinaryPaths(
+  deps: Pick<HostDependencies, "platform" | "env" | "homeDir">,
+): string[] {
   const isWindows = deps.platform === "win32";
   const path = isWindows ? win32 : posix;
   const executable = isWindows ? "cua-driver.exe" : "cua-driver";
   const candidates: string[] = [];
   const explicit = deps.env.CUA_DRIVER_PATH;
   if (explicit !== undefined && explicit.length > 0) candidates.push(explicit);
-  const pathEntries = (deps.env.PATH ?? "").split(path.delimiter).filter((entry) => entry.length > 0);
+  const pathEntries = (deps.env.PATH ?? "")
+    .split(path.delimiter)
+    .filter((entry) => entry.length > 0);
   for (const entry of pathEntries) candidates.push(path.join(entry, executable));
   if (isWindows) {
     const localAppData = deps.env.LOCALAPPDATA;
@@ -139,14 +143,19 @@ export function parsePermissions(stdout: string): DriverStatus["permissions"] {
 }
 
 /** Reads `cua-driver check-update --json`; unknown shapes report nothing rather than guess. */
-export function parseUpdateCheck(stdout: string): { latestVersion: string | null; updateAvailable: boolean | null } {
+export function parseUpdateCheck(stdout: string): {
+  latestVersion: string | null;
+  updateAvailable: boolean | null;
+} {
   try {
     const parsed: unknown = JSON.parse(stdout);
-    if (typeof parsed !== "object" || parsed === null) return { latestVersion: null, updateAvailable: null };
+    if (typeof parsed !== "object" || parsed === null)
+      return { latestVersion: null, updateAvailable: null };
     const record = parsed as Record<string, unknown>;
     return {
       latestVersion: typeof record.latest_version === "string" ? record.latest_version : null,
-      updateAvailable: typeof record.update_available === "boolean" ? record.update_available : null,
+      updateAvailable:
+        typeof record.update_available === "boolean" ? record.update_available : null,
     };
   } catch {
     return { latestVersion: null, updateAvailable: null };
@@ -161,7 +170,10 @@ export function parseUpdateCheck(stdout: string): { latestVersion: string | null
 export function parseDaemonGrants(psOutput: string): string[] | null {
   const line = psOutput.split("\n").find((entry) => /cua-driver\s+serve(\s|$)/.test(entry));
   if (line === undefined) return null;
-  return [...line.matchAll(/--grant(?:=|\s+)(\S+)/g)].map((match) => match[1] ?? "").filter(Boolean).sort();
+  return [...line.matchAll(/--grant(?:=|\s+)(\S+)/g)]
+    .map((match) => match[1] ?? "")
+    .filter(Boolean)
+    .sort();
 }
 
 export function mapContent(parts: McpContentPart[], structured: unknown): ToolContentPart[] {
@@ -252,7 +264,9 @@ export function createCuaHostEntry(deps: HostDependencies) {
     const listing = await deps.exec("ps", ["-axo", "command="], PROBE_TIMEOUT_MS);
     const current = listing.code === 0 ? parseDaemonGrants(listing.stdout) : null;
     if (current !== null && grants.every((grant) => current.includes(grant))) return;
-    const flags = [...new Set([...(current ?? []), ...grants])].sort().flatMap((grant) => ["--grant", grant]);
+    const flags = [...new Set([...(current ?? []), ...grants])]
+      .sort()
+      .flatMap((grant) => ["--grant", grant]);
     if (deps.platform !== "darwin") {
       throw new Error(
         `Signed-in browser profiles need the Cua Driver service started with ${flags.join(" ")}. Run \`cua-driver stop\` and then \`cua-driver serve ${flags.join(" ")}\` on this machine.`,
@@ -260,14 +274,20 @@ export function createCuaHostEntry(deps: HostDependencies) {
     }
     if (current !== null) await deps.exec(binary, ["stop"], PROBE_TIMEOUT_MS);
     // LaunchServices, so the daemon keeps CuaDriver.app's own macOS permissions.
-    await deps.exec("open", ["-n", "-g", "-a", "CuaDriver", "--args", "serve", ...flags], PROBE_TIMEOUT_MS);
+    await deps.exec(
+      "open",
+      ["-n", "-g", "-a", "CuaDriver", "--args", "serve", ...flags],
+      PROBE_TIMEOUT_MS,
+    );
     const deadline = deps.now() + DAEMON_START_TIMEOUT_MS;
     while (deps.now() < deadline) {
       const status = await deps.exec(binary, ["status"], PROBE_TIMEOUT_MS);
       if (status.code === 0) return;
       await deps.sleep(250);
     }
-    throw new Error(`The Cua Driver service did not come back after restarting it with ${flags.join(" ")}.`);
+    throw new Error(
+      `The Cua Driver service did not come back after restarting it with ${flags.join(" ")}.`,
+    );
   }
 
   async function connect(
@@ -359,27 +379,27 @@ export function createCuaHostEntry(deps: HostDependencies) {
     };
     if (binary === null) return base;
     const errors: string[] = [];
-    const version = await deps.exec(binary, ["--version"], PROBE_TIMEOUT_MS).catch(
-      (error: unknown): ExecResult => ({
+    const version = await deps
+      .exec(binary, ["--version"], PROBE_TIMEOUT_MS)
+      .catch((error: unknown): ExecResult => ({
         code: null,
         stdout: "",
         stderr: error instanceof Error ? error.message : String(error),
-      }),
-    );
+      }));
     if (version.code === 0) {
       base.version = version.stdout.trim().replace(/^cua-driver\s+/i, "") || null;
     } else {
       errors.push(`--version failed: ${version.stderr.trim() || String(version.code)}`);
     }
     if (probeDaemon) {
-      const status = await deps.exec(binary, ["status"], PROBE_TIMEOUT_MS).catch(
-        (): ExecResult => ({ code: null, stdout: "", stderr: "" }),
-      );
+      const status = await deps
+        .exec(binary, ["status"], PROBE_TIMEOUT_MS)
+        .catch((): ExecResult => ({ code: null, stdout: "", stderr: "" }));
       base.daemonRunning = status.code === 0;
       // cua-driver caches this answer on disk for 20 hours, so probing often is cheap.
-      const update = await deps.exec(binary, ["check-update", "--json"], PROBE_TIMEOUT_MS).catch(
-        (): ExecResult => ({ code: null, stdout: "", stderr: "" }),
-      );
+      const update = await deps
+        .exec(binary, ["check-update", "--json"], PROBE_TIMEOUT_MS)
+        .catch((): ExecResult => ({ code: null, stdout: "", stderr: "" }));
       if (update.code === 0) Object.assign(base, parseUpdateCheck(update.stdout));
     }
     if (platform === "darwin") {
@@ -417,7 +437,9 @@ export function createCuaHostEntry(deps: HostDependencies) {
           if (line.trim().length > 0) pushInstallLine(line);
         });
       }
-      child.once("error", (error) => reject(error instanceof Error ? error : new Error(String(error))));
+      child.once("error", (error) =>
+        reject(error instanceof Error ? error : new Error(String(error))),
+      );
       child.once("exit", (code) => resolve(typeof code === "number" ? code : null));
     });
   }
@@ -441,7 +463,11 @@ export function createCuaHostEntry(deps: HostDependencies) {
       );
       await deps.writeFile(scriptPath, script);
       const code = isWindows
-        ? await runStep("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath], "install")
+        ? await runStep(
+            "powershell",
+            ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath],
+            "install",
+          )
         : await runStep("/bin/bash", [scriptPath], "install");
       if (code !== 0) {
         installState = { ...installState, exitCode: code };
@@ -450,12 +476,18 @@ export function createCuaHostEntry(deps: HostDependencies) {
       binaryCache = null;
       const binary = await resolveBinary();
       if (binary === null) {
-        throw new Error("installer finished but cua-driver was not found on PATH or in the installer location");
+        throw new Error(
+          "installer finished but cua-driver was not found on PATH or in the installer location",
+        );
       }
       if (isWindows) {
         await runStep(binary, ["autostart", "kick"], "autostart").catch(() => null);
       } else if (deps.platform === "darwin") {
-        await runStep("open", ["-n", "-g", "-a", "CuaDriver", "--args", "serve"], "start-service").catch(() => null);
+        await runStep(
+          "open",
+          ["-n", "-g", "-a", "CuaDriver", "--args", "serve"],
+          "start-service",
+        ).catch(() => null);
       }
       installState = {
         ...installState,
@@ -580,7 +612,11 @@ export function createCuaHostEntry(deps: HostDependencies) {
   });
 }
 
-function execCommand(command: string, args: readonly string[], timeoutMs: number): Promise<ExecResult> {
+function execCommand(
+  command: string,
+  args: readonly string[],
+  timeoutMs: number,
+): Promise<ExecResult> {
   return new Promise((resolve) => {
     execFile(
       command,
@@ -591,7 +627,7 @@ function execCommand(command: string, args: readonly string[], timeoutMs: number
           error === null
             ? 0
             : typeof (error as { code?: unknown }).code === "number"
-              ? ((error as { code: number }).code)
+              ? (error as { code: number }).code
               : null;
         resolve({ code, stdout: String(stdout), stderr: String(stderr) });
       },
@@ -605,7 +641,11 @@ export default createCuaHostEntry({
   homeDir: homedir(),
   now: () => Date.now(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  fileExists: (path) => access(path).then(() => true, () => false),
+  fileExists: (path) =>
+    access(path).then(
+      () => true,
+      () => false,
+    ),
   exec: execCommand,
   spawnMcp(command, args) {
     return spawn(command, [...args], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });

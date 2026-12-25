@@ -63,11 +63,11 @@ New tools and settings reach a thread when its next provider session starts, nev
 
 ## Choose who uses it
 
-| Mode | Codex | Claude Code, Pi and others |
-| --- | --- | --- |
-| `prefer-native` (default) | Keeps its own computer use | Cua Driver tools |
-| `cua-everywhere` | Cua Driver tools | Cua Driver tools |
-| `off` | No Cua Driver tools | No Cua Driver tools |
+| Mode                      | Codex                      | Claude Code, Pi and others |
+| ------------------------- | -------------------------- | -------------------------- |
+| `prefer-native` (default) | Keeps its own computer use | Cua Driver tools           |
+| `cua-everywhere`          | Cua Driver tools           | Cua Driver tools           |
+| `off`                     | No Cua Driver tools        | No Cua Driver tools        |
 
 An override for one provider (`cua`, `native`, `off` or `inherit`) beats the mode. `native` means Hands steps aside; it does not switch on the provider's own computer use.
 
@@ -81,14 +81,14 @@ bb hands policy                 # show the decision for every provider
 
 Everything is in **Settings → Installed plugins → Hands**. Use `bb plugin config hands set <key> <value>` for the same settings from a terminal.
 
-| Setting | Key | Default | Effect |
-| --- | --- | --- | --- |
-| Routing mode | `mode` | `prefer-native` | See above. |
-| Browser tools | `browserTools` | `true` | `cua_get_browser_state`, `cua_browser_prepare`, `cua_browser_cdp`. |
-| Clipboard tools | `clipboardTools` | `true` | `cua_clipboard_read`, `cua_clipboard_write`. |
-| Passthrough tools | `passthroughTools` | `true` | `cua_call` and `cua_describe`. |
-| Signed-in browser profiles | `signedInBrowserProfiles` | `false` | Lets agents attach to your own Chrome or Edge window. |
-| Session label prefix | `sessionPrefix` | `bb` | Start of the label shown beside the agent cursor. |
+| Setting                    | Key                       | Default         | Effect                                                             |
+| -------------------------- | ------------------------- | --------------- | ------------------------------------------------------------------ |
+| Routing mode               | `mode`                    | `prefer-native` | See above.                                                         |
+| Browser tools              | `browserTools`            | `true`          | `cua_get_browser_state`, `cua_browser_prepare`, `cua_browser_cdp`. |
+| Clipboard tools            | `clipboardTools`          | `true`          | `cua_clipboard_read`, `cua_clipboard_write`.                       |
+| Passthrough tools          | `passthroughTools`        | `true`          | `cua_call` and `cua_describe`.                                     |
+| Signed-in browser profiles | `signedInBrowserProfiles` | `false`         | Lets agents attach to your own Chrome or Edge window.              |
+| Session label prefix       | `sessionPrefix`           | `bb`            | Start of the label shown beside the agent cursor.                  |
 
 **Signed-in browser profiles** gives agents the sites you are signed in to. On macOS, Hands restarts the Cua Driver service with `--grant existing-profile`. On Windows and Linux, start `cua-driver serve --grant existing-profile` yourself. Turning the setting off blocks new attachments at once, but the running service keeps the grant until you run `cua-driver stop`.
 

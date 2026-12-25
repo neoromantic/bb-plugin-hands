@@ -8,14 +8,23 @@ function context(providerId: string, hostId = "host_1") {
   return {
     thread: { id: "thr_1", title: null, parentThreadId: null, sourceThreadId: null },
     project: { id: "proj_1", kind: "standard" as const, name: "demo", gitRemoteUrl: null },
-    environment: { id: "env_1", name: null, path: "/repo", workspaceProvisionType: "unmanaged" as const, branchName: null },
+    environment: {
+      id: "env_1",
+      name: null,
+      path: "/repo",
+      workspaceProvisionType: "unmanaged" as const,
+      branchName: null,
+    },
     host: { id: hostId, name: "laptop" },
     provider: { id: providerId, model: "m", capabilities: { supportsNativeUserQuestion: false } },
     origin: { kind: null, pluginId: null },
   };
 }
 
-function structured(result: PluginAgentToolResult): { content: Array<{ type: string; text?: string }>; isError?: boolean } {
+function structured(result: PluginAgentToolResult): {
+  content: Array<{ type: string; text?: string }>;
+  isError?: boolean;
+} {
   if (typeof result === "string") throw new Error(`expected structured result, got ${result}`);
   return result;
 }
@@ -47,21 +56,25 @@ function readyStatus(overrides: Partial<DriverStatus> = {}): DriverStatus {
   };
 }
 
-async function load(options: {
-  settings?: Record<string, string | boolean>;
-  status?: DriverStatus;
-  toolResult?: ToolCallResult;
-  /** Consumed in order before falling back to toolResult. */
-  toolResults?: ToolCallResult[];
-  tools?: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
-} = {}) {
+async function load(
+  options: {
+    settings?: Record<string, string | boolean>;
+    status?: DriverStatus;
+    toolResult?: ToolCallResult;
+    /** Consumed in order before falling back to toolResult. */
+    toolResults?: ToolCallResult[];
+    tools?: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
+  } = {},
+) {
   const hostCalls: Array<{ method: string; input: unknown; hostId: string }> = [];
   const { bb, harness } = createFakePluginHost({
     pluginId: "hands",
     settings: options.settings ?? {},
     agentSkillIds: ["hands"],
     sdk: {
-      threads: { get: async () => ({ ...makeThreadResponse({ id: "thr_1" }), environmentId: "env_1" }) },
+      threads: {
+        get: async () => ({ ...makeThreadResponse({ id: "thr_1" }), environmentId: "env_1" }),
+      },
       environments: { get: async () => ({ id: "env_1", hostId: "host_9" }) },
       hosts: { list: async () => [{ id: "host_9", name: "laptop", status: "connected" }] },
       providers: {
@@ -76,16 +89,31 @@ async function load(options: {
     experimental_callHostRpc: async ({ method, input, hostId }) => {
       hostCalls.push({ method, input, hostId });
       if (method === "callTool") {
-        return options.toolResults?.shift() ?? options.toolResult ?? { content: [{ type: "text", text: "ok" }], isError: false };
+        return (
+          options.toolResults?.shift() ??
+          options.toolResult ?? { content: [{ type: "text", text: "ok" }], isError: false }
+        );
       }
       if (method === "status") {
         return options.status ?? readyStatus();
       }
       if (method === "listTools") {
-        return { tools: options.tools ?? [{ name: "click", description: "Click\nmore", inputSchema: { type: "object" } }] };
+        return {
+          tools: options.tools ?? [
+            { name: "click", description: "Click\nmore", inputSchema: { type: "object" } },
+          ],
+        };
       }
       if (method === "install" || method === "installState") {
-        return { running: method === "install", ok: null, exitCode: null, step: "starting", tail: [], startedAt: null, finishedAt: null };
+        return {
+          running: method === "install",
+          ok: null,
+          exitCode: null,
+          step: "starting",
+          tail: [],
+          startedAt: null,
+          finishedAt: null,
+        };
       }
       if (method === "grantPermissions") return { ok: true, output: "Requested." };
       return { disconnected: false };
@@ -114,7 +142,9 @@ describe("hands server", () => {
 
   it("honours cua-everywhere, off, and per-provider overrides from the CLI", async () => {
     const { harness } = await load({ settings: { mode: "cua-everywhere" } });
-    expect(names(await harness.behavior.resolveAgentConfiguration(context("codex")))).toContain("cua_click");
+    expect(names(await harness.behavior.resolveAgentConfiguration(context("codex")))).toContain(
+      "cua_click",
+    );
 
     const set = await harness.behavior.runCli(["policy", "codex", "native"]);
     expect(set.exitCode).toBe(0);
@@ -122,13 +152,17 @@ describe("hands server", () => {
     expect(names(await harness.behavior.resolveAgentConfiguration(context("codex")))).toEqual([]);
 
     await harness.behavior.setSettings({ mode: "off" });
-    expect(names(await harness.behavior.resolveAgentConfiguration(context("claude-code")))).toEqual([]);
+    expect(names(await harness.behavior.resolveAgentConfiguration(context("claude-code")))).toEqual(
+      [],
+    );
     const rejected = await harness.behavior.runCli(["policy", "codex", "bogus"]);
     expect(rejected.exitCode).toBe(1);
   });
 
   it("drops tool groups when their settings are off", async () => {
-    const { harness } = await load({ settings: { browserTools: false, clipboardTools: false, passthroughTools: false } });
+    const { harness } = await load({
+      settings: { browserTools: false, clipboardTools: false, passthroughTools: false },
+    });
     const tools = names(await harness.behavior.resolveAgentConfiguration(context("pi")));
     expect(tools).not.toContain("cua_browser_cdp");
     expect(tools).not.toContain("cua_clipboard_read");
@@ -139,7 +173,10 @@ describe("hands server", () => {
 
   it("routes a tool call to the thread's host with a per-thread session label", async () => {
     const { harness, hostCalls } = await load();
-    const result = await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" });
+    const result = await harness.behavior.callAgentTool("cua_click", {
+      pid: 4,
+      element_token: "s1:2",
+    });
     expect(result).toEqual({ content: [{ type: "text", text: "ok" }], isError: false });
     const toolCalls = hostCalls.filter((call) => call.method === "callTool");
     expect(toolCalls).toHaveLength(1);
@@ -150,14 +187,24 @@ describe("hands server", () => {
     });
     expect((toolCalls[0]!.input as { session: string }).session).toMatch(/^bb-/);
 
-    await harness.behavior.callAgentTool("cua_call", { tool: "start_recording", arguments: { output_dir: "/tmp/x" } });
+    await harness.behavior.callAgentTool("cua_call", {
+      tool: "start_recording",
+      arguments: { output_dir: "/tmp/x" },
+    });
     expect(hostCalls.filter((call) => call.method === "callTool")[1]!.input).toMatchObject({
       name: "start_recording",
       arguments: { output_dir: "/tmp/x" },
     });
 
-    await harness.behavior.emitThreadEvent("thread.idle", { thread: makeThreadResponse({ id: "thread-test" }), lastAssistantText: null });
-    await vi.waitFor(() => expect(hostCalls.some((call) => (call.input as { name: string }).name === "end_session")).toBe(true));
+    await harness.behavior.emitThreadEvent("thread.idle", {
+      thread: makeThreadResponse({ id: "thread-test" }),
+      lastAssistantText: null,
+    });
+    await vi.waitFor(() =>
+      expect(
+        hostCalls.some((call) => (call.input as { name: string }).name === "end_session"),
+      ).toBe(true),
+    );
 
     const firstSession = (toolCalls[0]!.input as { session: string }).session;
     await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:3" });
@@ -191,7 +238,9 @@ describe("hands server", () => {
     ]);
     expect(state.hosts[0]).toMatchObject({ id: "host_9", driver: { installed: false } });
 
-    const blocked = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
+    const blocked = structured(
+      await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }),
+    );
     expect(blocked.isError).toBe(true);
     expect(blocked.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
     expect(blocked.content[0]?.text).toMatch(/Install Cua Driver/);
@@ -203,10 +252,14 @@ describe("hands server", () => {
 
   it("blocks desktop actions before macOS permissions are ready and links to setup", async () => {
     const { harness, hostCalls } = await load({
-      status: readyStatus({ permissions: { accessibility: true, screenRecording: false, directCapture: "not_checked" } }),
+      status: readyStatus({
+        permissions: { accessibility: true, screenRecording: false, directCapture: "not_checked" },
+      }),
     });
 
-    const result = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
+    const result = structured(
+      await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }),
+    );
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toMatch(/Screen Recording/);
     expect(result.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
@@ -217,13 +270,20 @@ describe("hands server", () => {
   it("turns an upstream permission failure into the same guided recovery", async () => {
     const { harness, hostCalls } = await load({
       toolResult: {
-        content: [{ type: "text", text: "permissions_pending: Screen Recording permission is still pending" }],
+        content: [
+          {
+            type: "text",
+            text: "permissions_pending: Screen Recording permission is still pending",
+          },
+        ],
         isError: true,
         structured: { status: "refused", refusal: { code: "permissions_pending" } },
       },
     });
 
-    const result = structured(await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }));
+    const result = structured(
+      await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" }),
+    );
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("[Open Hands settings](/settings/plugins/hands)");
     expect(result.content[0]?.text).toMatch(/Driver detail:.*permissions_pending/);
@@ -233,24 +293,40 @@ describe("hands server", () => {
 
   it("does not ask for macOS permissions when a window is gone", async () => {
     const gone: ToolCallResult = {
-      content: [{ type: "text", text: "window_id 9 is not a live window. Refusing to return another window's accessibility tree." }],
+      content: [
+        {
+          type: "text",
+          text: "window_id 9 is not a live window. Refusing to return another window's accessibility tree.",
+        },
+      ],
       isError: true,
       structured: { code: "window_id_not_found", window_id: 9 },
     };
     const { harness } = await load({ toolResult: gone });
-    const result = await harness.behavior.callAgentTool("cua_get_window_state", { pid: 4, window_id: 9 });
+    const result = await harness.behavior.callAgentTool("cua_get_window_state", {
+      pid: 4,
+      window_id: 9,
+    });
     expect(result).toEqual(gone);
   });
 
   it("never repeats a script that failed with an ended-session message of its own", async () => {
     const failed: ToolCallResult = {
-      content: [{ type: "text", text: "run_script: ERROR (exception) at line 1: Error: session 'demo' has ended" }],
+      content: [
+        {
+          type: "text",
+          text: "run_script: ERROR (exception) at line 1: Error: session 'demo' has ended",
+        },
+      ],
       isError: true,
       structured: { code: "tool_invocation_failed", ok: false, driver_calls: 1 },
     };
     const { harness, hostCalls } = await load({ toolResults: [failed] });
     const result = structured(
-      await harness.behavior.callAgentTool("cua_call", { tool: "run_script", arguments: { script: "submit()" } }),
+      await harness.behavior.callAgentTool("cua_call", {
+        tool: "run_script",
+        arguments: { script: "submit()" },
+      }),
     );
     expect(result.isError).toBe(true);
     expect(hostCalls.filter((entry) => entry.method === "callTool")).toHaveLength(1);
@@ -270,7 +346,12 @@ describe("hands server", () => {
       session: string;
       grants: string[];
     };
-    expect(call.arguments).toEqual({ pid: 4, element_token: "s1:2", from_zoom: true, target: { window_id: 9 } });
+    expect(call.arguments).toEqual({
+      pid: 4,
+      element_token: "s1:2",
+      from_zoom: true,
+      target: { window_id: 9 },
+    });
     expect(call.session).toMatch(/^bb-/);
     expect(call.grants).toEqual([]);
   });
@@ -288,12 +369,17 @@ describe("hands server", () => {
 
   it("retries once with a fresh session after Cua Driver ended the old one", async () => {
     const ended: ToolCallResult = {
-      content: [{ type: "text", text: "session 'bb-thr' has ended; call start_session to start it again" }],
+      content: [
+        { type: "text", text: "session 'bb-thr' has ended; call start_session to start it again" },
+      ],
       isError: true,
       structured: { status: "refused", refusal: { code: "session_ended" } },
     };
     const { harness, hostCalls } = await load({ toolResults: [ended] });
-    const result = await harness.behavior.callAgentTool("cua_click", { pid: 4, element_token: "s1:2" });
+    const result = await harness.behavior.callAgentTool("cua_click", {
+      pid: 4,
+      element_token: "s1:2",
+    });
     expect(result).toEqual({ content: [{ type: "text", text: "ok" }], isError: false });
     const sessions = hostCalls
       .filter((entry) => entry.method === "callTool")
@@ -330,14 +416,22 @@ describe("hands server", () => {
   it("refuses to attach to a signed-in browser profile while the setting is off", async () => {
     const { harness, hostCalls } = await load();
     const refused = structured(
-      await harness.behavior.callAgentTool("cua_browser_prepare", { pid: 7, window_id: 3, strategy: { kind: "existing_profile" } }),
+      await harness.behavior.callAgentTool("cua_browser_prepare", {
+        pid: 7,
+        window_id: 3,
+        strategy: { kind: "existing_profile" },
+      }),
     );
     expect(refused.isError).toBe(true);
     expect(refused.content[0]?.text).toMatch(/Signed-in browser profiles/);
     expect(hostCalls.some((entry) => entry.method === "callTool")).toBe(false);
 
     await harness.behavior.setSettings({ signedInBrowserProfiles: true });
-    await harness.behavior.callAgentTool("cua_browser_prepare", { pid: 7, window_id: 3, strategy: { kind: "existing_profile" } });
+    await harness.behavior.callAgentTool("cua_browser_prepare", {
+      pid: 7,
+      window_id: 3,
+      strategy: { kind: "existing_profile" },
+    });
     expect(hostCalls.find((entry) => entry.method === "callTool")?.input).toMatchObject({
       name: "browser_prepare",
       grants: ["existing-profile"],
@@ -353,7 +447,11 @@ describe("hands server", () => {
           description: "Click",
           inputSchema: {
             type: "object",
-            properties: { pid: { type: "integer" }, brand_new_arg: { type: "string" }, session: { type: "string" } },
+            properties: {
+              pid: { type: "integer" },
+              brand_new_arg: { type: "string" },
+              session: { type: "string" },
+            },
             required: ["pid", "session"],
           },
         },
@@ -363,7 +461,9 @@ describe("hands server", () => {
     expect(hostCalls.some((entry) => entry.method === "listTools")).toBe(true);
     // The machine's tools/list is read in the background after the first call.
     await vi.waitFor(async () => {
-      const configuration = await harness.behavior.resolveAgentConfiguration(context("claude-code", "host_9"));
+      const configuration = await harness.behavior.resolveAgentConfiguration(
+        context("claude-code", "host_9"),
+      );
       const click = configuration.tools.find((tool) => tool.name === "cua_click");
       expect(click?.inputSchema).toMatchObject({
         properties: { pid: { type: "integer" }, brand_new_arg: { type: "string" } },
@@ -377,14 +477,27 @@ describe("hands server", () => {
     const { harness } = await load({
       status: readyStatus({ version: "0.29.0" }),
       tools: [
-        { name: "click", description: "Click", inputSchema: { type: "object", properties: { node: { $ref: "#" } } } },
-        { name: "scroll", description: "Scroll", inputSchema: { type: "object", properties: { brand_new_arg: { type: "string" } } } },
+        {
+          name: "click",
+          description: "Click",
+          inputSchema: { type: "object", properties: { node: { $ref: "#" } } },
+        },
+        {
+          name: "scroll",
+          description: "Scroll",
+          inputSchema: { type: "object", properties: { brand_new_arg: { type: "string" } } },
+        },
       ],
     });
     await harness.behavior.callAgentTool("cua_click", { pid: 4 });
     await vi.waitFor(async () => {
-      const configuration = await harness.behavior.resolveAgentConfiguration(context("claude-code", "host_9"));
-      const schemaOf = (name: string) => configuration.tools.find((tool) => tool.name === name)?.inputSchema as { properties: object };
+      const configuration = await harness.behavior.resolveAgentConfiguration(
+        context("claude-code", "host_9"),
+      );
+      const schemaOf = (name: string) =>
+        configuration.tools.find((tool) => tool.name === name)?.inputSchema as {
+          properties: object;
+        };
       expect(Object.keys(schemaOf("cua_scroll").properties)).toEqual(["brand_new_arg"]);
       expect(Object.keys(schemaOf("cua_click").properties)).toContain("element_token");
     });
@@ -393,18 +506,26 @@ describe("hands server", () => {
   it("keeps the bundled schemas when the machine runs the version they came from", async () => {
     const { harness } = await load({ status: readyStatus({ version: "0.28.2" }) });
     await harness.behavior.callAgentTool("cua_click", { pid: 4 });
-    const configuration = await harness.behavior.resolveAgentConfiguration(context("claude-code", "host_9"));
+    const configuration = await harness.behavior.resolveAgentConfiguration(
+      context("claude-code", "host_9"),
+    );
     const click = configuration.tools.find((tool) => tool.name === "cua_click");
-    expect(Object.keys((click?.inputSchema as { properties: object }).properties)).toContain("element_token");
+    expect(Object.keys((click?.inputSchema as { properties: object }).properties)).toContain(
+      "element_token",
+    );
   });
 
   it("updates Cua Driver only when a newer release exists and the user confirms", async () => {
-    const current = await load({ status: readyStatus({ latestVersion: "0.28.2", updateAvailable: false }) });
+    const current = await load({
+      status: readyStatus({ latestVersion: "0.28.2", updateAvailable: false }),
+    });
     const latest = await current.harness.behavior.runCli(["update"]);
     expect(latest).toMatchObject({ exitCode: 0 });
     expect(latest.stdout).toMatch(/already the newest/);
 
-    const behind = await load({ status: readyStatus({ version: "0.23.2", latestVersion: "0.28.2", updateAvailable: true }) });
+    const behind = await load({
+      status: readyStatus({ version: "0.23.2", latestVersion: "0.28.2", updateAvailable: true }),
+    });
     const unconfirmed = await behind.harness.behavior.runCli(["update"]);
     expect(unconfirmed.exitCode).toBe(1);
     expect(unconfirmed.stderr).toMatch(/0\.23\.2.*0\.28\.2.*--yes/s);
@@ -421,28 +542,47 @@ describe("hands server", () => {
     expect(refused.stderr).toMatch(/--yes/);
     expect(hostCalls.some((call) => call.method === "install")).toBe(false);
 
-    const started = (await harness.behavior.callRpc("installDriver", { hostId: "host_9" })) as { running: boolean };
+    const started = (await harness.behavior.callRpc("installDriver", { hostId: "host_9" })) as {
+      running: boolean;
+    };
     expect(started.running).toBe(true);
     expect(hostCalls.at(-1)).toMatchObject({ method: "install", hostId: "host_9" });
 
-    await harness.behavior.experimental_emitHostSignal(
-      "host_9",
-      "installChanged",
-      { running: true, ok: null, exitCode: null, step: "install", tail: ["$ /bin/bash x.sh", "Installing"], startedAt: null, finishedAt: null },
-    );
-    let state = (await harness.behavior.callRpc("getState", null)) as { hosts: Array<{ install: { running: boolean; tail: string[] } }> };
-    expect(state.hosts[0]?.install).toMatchObject({ running: true, tail: ["$ /bin/bash x.sh", "Installing"] });
+    await harness.behavior.experimental_emitHostSignal("host_9", "installChanged", {
+      running: true,
+      ok: null,
+      exitCode: null,
+      step: "install",
+      tail: ["$ /bin/bash x.sh", "Installing"],
+      startedAt: null,
+      finishedAt: null,
+    });
+    let state = (await harness.behavior.callRpc("getState", null)) as {
+      hosts: Array<{ install: { running: boolean; tail: string[] } }>;
+    };
+    expect(state.hosts[0]?.install).toMatchObject({
+      running: true,
+      tail: ["$ /bin/bash x.sh", "Installing"],
+    });
 
-    await harness.behavior.experimental_emitHostSignal(
-      "host_9",
-      "installChanged",
-      { running: false, ok: true, exitCode: 0, step: "done", tail: ["done"], startedAt: null, finishedAt: null },
+    await harness.behavior.experimental_emitHostSignal("host_9", "installChanged", {
+      running: false,
+      ok: true,
+      exitCode: 0,
+      step: "done",
+      tail: ["done"],
+      startedAt: null,
+      finishedAt: null,
+    });
+    await vi.waitFor(() =>
+      expect(hostCalls.filter((call) => call.method === "status").length).toBeGreaterThan(0),
     );
-    await vi.waitFor(() => expect(hostCalls.filter((call) => call.method === "status").length).toBeGreaterThan(0));
     state = (await harness.behavior.callRpc("getState", null)) as typeof state;
     expect(state.hosts[0]?.install).toMatchObject({ running: false });
 
-    const grant = (await harness.behavior.callRpc("grantPermissions", { hostId: "host_9" })) as { ok: boolean };
+    const grant = (await harness.behavior.callRpc("grantPermissions", { hostId: "host_9" })) as {
+      ok: boolean;
+    };
     expect(grant.ok).toBe(true);
     expect(hostCalls.some((call) => call.method === "grantPermissions")).toBe(true);
   });

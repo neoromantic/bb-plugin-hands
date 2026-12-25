@@ -80,10 +80,10 @@ export class McpStdioClient {
     const tools: McpToolDescriptor[] = [];
     let cursor: string | undefined;
     do {
-      const result = (await this.request(
-        "tools/list",
-        cursor === undefined ? {} : { cursor },
-      )) as { tools?: unknown; nextCursor?: unknown };
+      const result = (await this.request("tools/list", cursor === undefined ? {} : { cursor })) as {
+        tools?: unknown;
+        nextCursor?: unknown;
+      };
       if (Array.isArray(result.tools)) {
         for (const raw of result.tools) {
           const entry = raw as Partial<McpToolDescriptor>;
@@ -116,7 +116,9 @@ export class McpStdioClient {
     const content: McpContentPart[] = Array.isArray(result.content)
       ? result.content.filter(
           (part): part is McpContentPart =>
-            typeof part === "object" && part !== null && typeof (part as McpContentPart).type === "string",
+            typeof part === "object" &&
+            part !== null &&
+            typeof (part as McpContentPart).type === "string",
         )
       : [];
     return {

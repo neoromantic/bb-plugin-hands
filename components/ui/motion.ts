@@ -15,8 +15,7 @@
  * Reach for one of these rather than a bare `transition-colors` on anything with
  * a hover/active state.
  */
-export const CONTROL_HOVER_TRANSITION =
-  "transition-colors duration-150 hover:duration-0";
+export const CONTROL_HOVER_TRANSITION = "transition-colors duration-150 hover:duration-0";
 
 export const LIST_HOVER_TRANSITION = "transition-none";
 
@@ -171,8 +170,7 @@ export const OVERLAY_DIALOG_SURFACE_CLASS =
   "isolate rounded-[calc(var(--radius)+1.375rem)] border border-border bg-surface-raised-solid shadow-2xl";
 
 /** Semantic frosted scrim shared by desktop modal primitives. */
-export const OVERLAY_BACKDROP_SURFACE_CLASS =
-  "bg-surface-scrim backdrop-blur-sm";
+export const OVERLAY_BACKDROP_SURFACE_CLASS = "bg-surface-scrim backdrop-blur-sm";
 
 /**
  * Centered dialog panel: unfold from the exact center, then fold back toward

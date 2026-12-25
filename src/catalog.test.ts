@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_BY_NAME, advertisedSchema, overridableSchema, toolNamesForGroups } from "./catalog.js";
+import {
+  CATALOG,
+  CATALOG_BY_NAME,
+  advertisedSchema,
+  overridableSchema,
+  toolNamesForGroups,
+} from "./catalog.js";
 import { UPSTREAM_SCHEMAS } from "./upstream-schemas.generated.js";
 
 function propertyNames(schema: Record<string, unknown>): string[] {
   const properties = schema.properties;
-  return typeof properties === "object" && properties !== null ? Object.keys(properties).sort() : [];
+  return typeof properties === "object" && properties !== null
+    ? Object.keys(properties).sort()
+    : [];
 }
 
 describe("catalog", () => {
@@ -16,15 +24,25 @@ describe("catalog", () => {
       expect(propertyNames(entry.inputSchema), entry.name).toEqual(
         propertyNames(upstream!).filter((name) => name !== "session"),
       );
-      expect((entry.inputSchema.required as string[] | undefined) ?? [], entry.name).not.toContain("session");
+      expect((entry.inputSchema.required as string[] | undefined) ?? [], entry.name).not.toContain(
+        "session",
+      );
       expect(entry.inputSchema.type, entry.name).toBe("object");
       expect(entry.parameters, entry.name).toBeNull();
     }
   });
 
   it("keeps the rest of a required list when the upstream tool also requires session", () => {
-    const upstream = { type: "object", properties: { pid: { type: "integer" }, session: { type: "string" } }, required: ["pid", "session"] };
-    expect(advertisedSchema(upstream)).toEqual({ type: "object", properties: { pid: { type: "integer" } }, required: ["pid"] });
+    const upstream = {
+      type: "object",
+      properties: { pid: { type: "integer" }, session: { type: "string" } },
+      required: ["pid", "session"],
+    };
+    expect(advertisedSchema(upstream)).toEqual({
+      type: "object",
+      properties: { pid: { type: "integer" } },
+      required: ["pid"],
+    });
   });
 
   it("validates only the plugin's own meta tools", () => {
@@ -50,18 +68,33 @@ describe("catalog", () => {
     expect(toolNamesForGroups(new Set(["desktop"]))).toContain("cua_click");
     expect(toolNamesForGroups(new Set(["desktop"]))).toContain("cua_run_steps");
     expect(toolNamesForGroups(new Set(["desktop"]))).not.toContain("cua_browser_cdp");
-    expect(toolNamesForGroups(new Set(["browser"]))).toEqual(["cua_get_browser_state", "cua_browser_prepare", "cua_browser_cdp"]);
+    expect(toolNamesForGroups(new Set(["browser"]))).toEqual([
+      "cua_get_browser_state",
+      "cua_browser_prepare",
+      "cua_browser_cdp",
+    ]);
     expect(toolNamesForGroups(new Set(["desktop", "meta"]))).toContain("cua_call");
   });
 
   it("falls back to the bundled schema for a live one bb would refuse as an override", () => {
-    const plain = { type: "object", properties: { pid: { type: "integer" }, session: { type: "string" } }, required: ["pid", "session"] };
-    expect(overridableSchema(plain)).toEqual({ type: "object", properties: { pid: { type: "integer" } }, required: ["pid"] });
+    const plain = {
+      type: "object",
+      properties: { pid: { type: "integer" }, session: { type: "string" } },
+      required: ["pid", "session"],
+    };
+    expect(overridableSchema(plain)).toEqual({
+      type: "object",
+      properties: { pid: { type: "integer" } },
+      required: ["pid"],
+    });
 
     const recursive = { type: "object", properties: { node: { $ref: "#" } } };
     expect(overridableSchema(recursive)).toBeNull();
 
-    const huge = { type: "object", properties: { pid: { type: "integer", description: "x".repeat(130 * 1024) } } };
+    const huge = {
+      type: "object",
+      properties: { pid: { type: "integer", description: "x".repeat(130 * 1024) } },
+    };
     expect(overridableSchema(huge)).toBeNull();
   });
 });
