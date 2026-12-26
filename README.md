@@ -16,7 +16,7 @@ Requires BB 0.40 or later, and Cua Driver 0.86 or later on every machine agents 
 bb plugin install hands
 ```
 
-Until the Community catalogue lists Hands, or to follow the Git releases directly:
+Or follow the Git releases directly:
 
 ```sh
 bb plugin install "git:https://github.com/neoromantic/bb-plugin-hands.git@>=0.5.0"
